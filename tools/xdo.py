@@ -2,6 +2,7 @@
 """Taps and screenshots for tools/emu.sh. Steps, run in order:
   tap X Y        a mouse click (KOReader takes it as a tap)
   key NAME       a key, e.g. Escape
+  type TEXT      letters and spaces, typed one by one
   wait SECONDS
   shot FILE.png  the whole virtual screen
 e.g. tools/xdo.py tap 500 40 wait 1 shot /tmp/a.png
@@ -24,6 +25,19 @@ while i < len(args):
         code = d.keysym_to_keycode(XK.string_to_keysym(args[i + 1])); i += 2
         xtest.fake_input(d, X.KeyPress, code); d.sync(); time.sleep(0.05)
         xtest.fake_input(d, X.KeyRelease, code); d.sync(); time.sleep(0.6)
+    elif cmd == "type":
+        for ch in args[i + 1]:
+            sym = XK.string_to_keysym("space" if ch == " " else ch)
+            code = d.keysym_to_keycode(sym)
+            shift = ch.isupper()
+            if shift:
+                xtest.fake_input(d, X.KeyPress, d.keysym_to_keycode(XK.XK_Shift_L))
+            xtest.fake_input(d, X.KeyPress, code); d.sync(); time.sleep(0.03)
+            xtest.fake_input(d, X.KeyRelease, code)
+            if shift:
+                xtest.fake_input(d, X.KeyRelease, d.keysym_to_keycode(XK.XK_Shift_L))
+            d.sync(); time.sleep(0.08)
+        i += 2
     elif cmd == "wait":
         time.sleep(float(args[i + 1])); i += 2
     elif cmd == "shot":

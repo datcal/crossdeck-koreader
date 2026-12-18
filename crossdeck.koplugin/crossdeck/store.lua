@@ -8,6 +8,7 @@ local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
 local Cards = require("crossdeck/cards")
 local Dice = require("crossdeck/dice")
+local HP = require("crossdeck/hitpoints")
 local Oracle = require("crossdeck/oracle")
 
 local Store = {}
@@ -27,6 +28,8 @@ function Store.open()
     else
         state.tarot = Cards.newTarot()
     end
+    local hp = settings:readSetting("hp")
+    state.hp = HP.valid(hp) and hp or HP.new()
     local dice = settings:readSetting("dice")
     state.dice = Dice.valid(dice) and dice or Dice.new()
     local oracle = settings:readSetting("oracle")
@@ -50,6 +53,7 @@ function Store.save(settings, state)
     settings:saveSetting("cards", state.cards)
     settings:saveSetting("tarot", state.tarot)
     settings:saveSetting("dice", state.dice)
+    settings:saveSetting("hp", state.hp)
     settings:saveSetting("oracle", state.oracle)
     settings:flush()
 end
