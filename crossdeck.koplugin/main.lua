@@ -18,6 +18,8 @@ local CrossDeck = WidgetContainer:extend{
 
 -- The tools, in CrossDeck's order. More join as they are ported.
 local TOOLS = {
+    { id = "cards", title = _("Cards"), module = "crossdeck/cardsscreen", field = "Cards", event = "CrossDeckCards" },
+    { id = "tarot", title = _("Tarot"), module = "crossdeck/cardsscreen", field = "Tarot", event = "CrossDeckTarot" },
     { id = "dice", title = _("Dice"), module = "crossdeck/dicescreen", event = "CrossDeckDice" },
     { id = "oracle", title = _("Oracle"), module = "crossdeck/oraclescreen", event = "CrossDeckOracle" },
 }
@@ -66,6 +68,7 @@ end
 
 function CrossDeck:open(tool)
     local Screen = require(tool.module)
+    if tool.field then Screen = Screen[tool.field] end
     UIManager:show(Screen:new{
         state = self:state(),
         save = function() self:save() end,

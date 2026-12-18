@@ -27,13 +27,16 @@ https://gravenutterance.com/2019/03/24/recluse-solo-engine/, licensed CC BY
 equal, the hint for what the question got wrong comes from the One Page Solo
 Engine's random event.
 
-**Art** (`crossdeck.koplugin/icons/`):
+**Art** (`crossdeck.koplugin/icons/` and `crossdeck.koplugin/art/`, made from
+CrossDeck's `src/apps_local/tabletop/art/` by `tools/gen_art.py`):
 
-- Dice (`d4` .. `d100`): plain outlines drawn for CrossDeck.
-- Crystal ball (`crystal_ball`): game-icons.net, by Lorc,
-  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-
-As more of CrossDeck's tools are ported, their content comes with its credit:
-the tarot is Pamela Colman Smith's 1909 Rider-Waite-Smith drawings (public
-domain), and the playing-card suits and joker are by Lorc, Skoll and
-Delapouite from game-icons.net (CC BY 3.0).
+- **Tarot cards** (`art/tarot/`, all 78): Pamela Colman Smith's drawings for
+  the Rider-Waite-Smith deck (Rider, 1909), public domain (US: published 1909;
+  UK/EU: Smith died 1951). From Steve P.'s restored scans of a 1909 Pam-A deck,
+  via github.com/mixvlad/TarotCards, reduced to line art.
+- **Playing-card suits, tarot suits and the joker**: game-icons.net, by Lorc,
+  Skoll and Delapouite, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **Crystal ball**: game-icons.net, by Lorc, CC BY 3.0.
+- **Card backs** (`back0` .. `back2`): The Pale Motel's three backs (diamonds,
+  chevrons, rays).
+- **Dice** (`d4` .. `d100`): plain outlines drawn for CrossDeck.

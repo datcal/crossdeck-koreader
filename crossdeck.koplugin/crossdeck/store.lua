@@ -6,6 +6,7 @@ another version starts that tool afresh instead of breaking it.
 
 local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
+local Cards = require("crossdeck/cards")
 local Dice = require("crossdeck/dice")
 local Oracle = require("crossdeck/oracle")
 
@@ -16,6 +17,16 @@ Store.VERSION = 1
 function Store.open()
     local settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/crossdeck.lua")
     local state = {}
+    local cards = settings:readSetting("cards")
+    state.cards = type(cards) == "table" and Cards.validDeck(cards.deck, Cards.PLAYING + Cards.JOKERS)
+        and cards or Cards.newPlaying()
+    local tarot = settings:readSetting("tarot")
+    if type(tarot) == "table" and Cards.validDeck(tarot.deck, Cards.TAROT)
+        and (tarot.arcana == 0 or tarot.arcana == 1 or tarot.arcana == 2) then
+        state.tarot = tarot
+    else
+        state.tarot = Cards.newTarot()
+    end
     local dice = settings:readSetting("dice")
     state.dice = Dice.valid(dice) and dice or Dice.new()
     local oracle = settings:readSetting("oracle")
@@ -36,6 +47,8 @@ end
 
 function Store.save(settings, state)
     settings:saveSetting("version", Store.VERSION)
+    settings:saveSetting("cards", state.cards)
+    settings:saveSetting("tarot", state.tarot)
     settings:saveSetting("dice", state.dice)
     settings:saveSetting("oracle", state.oracle)
     settings:flush()

@@ -223,6 +223,22 @@ function Canvas:icon(name, x, y, w, h)
     img:free()
 end
 
+--- A picture from the plugin's art folder, fitted inside the box and
+-- centred; `turned` shows it upside down (a reversed tarot card).
+function Canvas:image(name, x, y, w, h, turned)
+    local img = ImageWidget:new{
+        file = UI.dir .. "/art/" .. name .. ".png",
+        width = self:px(w),
+        height = self:px(h),
+        scale_factor = 0,
+        rotation_angle = turned and 180 or 0,
+    }
+    local sz = img:getSize()
+    img:paintTo(self.bb, self.dimen.x + self:px(x) + math.floor((self:px(w) - sz.w) / 2),
+        self.dimen.y + self:px(y) + math.floor((self:px(h) - sz.h) / 2))
+    img:free()
+end
+
 -- ---- shared pieces ---------------------------------------------------------------
 
 --- The black band with the screen's name. `chip` = { text, fn } puts a
