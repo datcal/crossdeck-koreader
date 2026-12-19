@@ -5,7 +5,7 @@ Tabletop tools for solo roleplaying, from the
 [KOReader](https://koreader.rocks) plugin: so Kobo, Kindle, PocketBook and other
 readers that run KOReader can use them too.
 
-![Dice and Oracle on a 1072x1448 screen](docs/screenshots.png)
+![All nine tools on a 1072x1448 screen](docs/screenshots.png)
 
 **Status: early, and not yet tried on a real e-reader.** It is tested in
 KOReader's own desktop build (2026.07.1) at several screen sizes; if you try it
@@ -13,6 +13,13 @@ on a device, an issue saying how it went helps a lot.
 
 ## The tools
 
+All nine of CrossDeck's tabletop and story tools:
+
+- **Cards**: a deck of 52 playing cards, or 54 with the jokers. DRAW turns one
+  over; the last five draws stay in a strip underneath.
+- **Tarot**: all 78 cards, or only the major or minor arcana, drawn one at a
+  time or as a past-present-future spread, with reversals on or off. The cards
+  are Pamela Colman Smith's 1909 drawings.
 - **Dice**: tap a die kind to add it (d4, d6, d8, d10, d12, d20, d100, up to
   twelve), ROLL rolls them all. Tap a die in the tray to take it away. The last
   six totals stay underneath.
@@ -22,10 +29,35 @@ on a device, an issue saying how it went helps a lot.
   (sci-fi), CrossDeck's small-town mystery tables, the One Page Solo Engine,
   or Recluse. LOG keeps the last fifty readings in full; AGAIN rolls the last
   one again.
+- **Hit Points**: one, two or three counters with -1, -5, +1 and +5, a
+  starting value, and a name you type in (tap the name).
+- **Clocks**: up to four clocks of 4, 6 or 8 slices, and Ironsworn progress
+  tracks with a rank, MARK and a progress roll.
+- **Prompts**: decks of writing or play prompts from .txt files, dealt one at
+  a time, in order or shuffled. See below.
+- **Turns**: initiative order for a fight or a scene: add people, set their
+  initiative (or roll a d20), mark someone out, and pass the turn round by
+  round.
+- **Map Crawl**: a 7x8 map you light square by square as you explore it, as a
+  dungeon or as wilds.
 
-The rules and tables are CrossDeck's, word for word (`tests/check_oracle.sh`
-checks the oracle against CrossDeck's own code). Still to come, one at a time:
-Cards, Tarot, Hit Points, Clocks, Prompts, Turns and Map Crawl.
+The rules and tables are CrossDeck's, word for word: the tests in `tests/`
+build CrossDeck's own C++ and check that the Oracle, Turns, Map Crawl and
+Prompts give exactly the same results.
+
+### Prompts decks
+
+A deck is a plain .txt file in a folder called `prompts` in KOReader's home
+folder (where your books are; on a Kobo that is the reader's main storage).
+The first time you open Prompts it makes the folder and puts an example deck
+in it. **Folder** on the Prompts list picks another folder.
+
+```
+# A line starting with # is a note to yourself, never shown.
+## A heading starts a section; its name shows over its prompts.
+Every other line is one prompt. Blank lines are skipped, and a leading
+"- ", "* " or "12. " is dropped, so a list copied from elsewhere works.
+```
 
 ## Install
 
@@ -41,8 +73,8 @@ Cards, Tarot, Hit Points, Clocks, Prompts, Turns and Map Crawl.
 Then open the top menu, go to the Tools tab (the crossed tools), and find
 **CrossDeck** at the end of it (on its second page). Each tool can also be put
 on a gesture: Settings (the cog) > Taps and gestures > Gesture manager, pick a
-gesture (a corner tap, say), then General, where "CrossDeck: Dice" and
-"CrossDeck: Oracle" are listed.
+gesture (a corner tap, say), then General, where "CrossDeck: Dice", "CrossDeck:
+Oracle" and the rest are listed.
 
 What you roll is kept in `settings/crossdeck.lua` in KOReader's folder, so it
 is still there next time.
@@ -53,8 +85,9 @@ but not yet use them; the back button closes them.
 ## Credits
 
 Ironsworn's oracle tables by Shawn Tomkin (CC BY 4.0); the One Page Solo Engine
-by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0). Full
-credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
+by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0); the
+tarot by Pamela Colman Smith (public domain); suits and the joker from
+game-icons.net (CC BY 3.0); Map Crawl's marks from Lucide (ISC). Full credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
 under Tools > CrossDeck > About and credits. The code is MIT.
 
 ## Working on it
@@ -63,7 +96,10 @@ under Tools > CrossDeck > About and credits. The code is MIT.
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state.
-- `tests/check_oracle.sh /path/to/crossdeck` compares the oracle with
-  CrossDeck's C++; `luajit tests/dice_test.lua` checks the dice.
+- `tests/check_oracle.sh /path/to/crossdeck` and `tests/check_story.sh
+  /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
+  CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
+  tests/tools_test.lua` check the rest.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
-  `oracle_tables.lua`; run it again when CrossDeck's tables change.
+  `oracle_tables.lua`, and `tools/gen_art.py` makes the card art from
+  CrossDeck's; run them again when CrossDeck's change.

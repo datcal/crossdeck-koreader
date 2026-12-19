@@ -1,5 +1,5 @@
 local _ = require("gettext")
 return {
     fullname = _("CrossDeck"),
-    description = _([[Tabletop tools for solo roleplaying, from the CrossDeck e-reader firmware: dice and an oracle (Ironsworn, Starforged, One Page Solo Engine, Recluse).]]),
+    description = _([[Tabletop tools for solo roleplaying, from the CrossDeck e-reader firmware: cards, tarot, dice, an oracle (Ironsworn, Starforged, One Page Solo Engine, Recluse), hit points, clocks, prompts, turns and a map crawl.]]),
 }

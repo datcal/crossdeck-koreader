@@ -40,3 +40,13 @@ CrossDeck's `src/apps_local/tabletop/art/` by `tools/gen_art.py`):
 - **Card backs** (`back0` .. `back2`): The Pale Motel's three backs (diamonds,
   chevrons, rays).
 - **Dice** (`d4` .. `d100`): plain outlines drawn for CrossDeck.
+- **Map Crawl's marks** (`icons/map/`): Lucide icons (lucide.dev, from the
+  lucide-static package), ISC, Copyright (c) 2026 Lucide Icons and
+  Contributors; the full licence is in `icons/map/LICENSE`. Their colour is set
+  to black and their stroke made slightly heavier for e-ink.
+
+**Clocks** follow the progress clocks of *Blades in the Dark* (John Harper)
+and the progress tracks and progress move of *Ironsworn* (Shawn Tomkin, CC BY
+4.0), as CrossDeck does; the rules are restated, nothing is copied.
+
+**Prompts' example deck** and the **Map Crawl** tables are CrossDeck's own.
