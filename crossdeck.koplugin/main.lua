@@ -23,6 +23,7 @@ local TOOLS = {
     { id = "dice", title = _("Dice"), module = "crossdeck/dicescreen", event = "CrossDeckDice" },
     { id = "oracle", title = _("Oracle"), module = "crossdeck/oraclescreen", event = "CrossDeckOracle" },
     { id = "hp", title = _("Hit Points"), module = "crossdeck/hpscreen", event = "CrossDeckHitPoints" },
+    { id = "clocks", title = _("Clocks"), module = "crossdeck/clocksscreen", event = "CrossDeckClocks" },
 }
 
 -- Each tool as a gesture action: Gesture manager > General > "CrossDeck: Dice".

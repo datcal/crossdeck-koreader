@@ -239,6 +239,74 @@ function Canvas:image(name, x, y, w, h, turned)
     img:free()
 end
 
+--- A clock: a circle of slices, clockwise from twelve, the filled ones solid
+-- black, each slice edge a spoke. Drawn a row of runs at a time, in pixels.
+function Canvas:clockFace(cx, cy, radius, slices, filled)
+    local bb = self.bb
+    local X, Y, R = self.dimen.x + self:px(cx), self.dimen.y + self:px(cy), self:px(radius)
+    local rim = math.max(2, self:px(3))
+    local spoke = math.max(1.5, self:px(1.5))
+    local r2, inner2 = R * R, (R - rim) * (R - rim)
+    local tau = 2 * math.pi
+    local per = tau / slices
+    for y = -R, R do
+        local runStart, runInk = -R, 0
+        for x = -R, R + 1 do
+            local ink = 0 -- 0 nothing, 1 white, 2 black
+            if x <= R then
+                local d2 = x * x + y * y
+                if d2 <= r2 then
+                    if d2 >= inner2 then
+                        ink = 2
+                    else
+                        local a = math.atan2(x, -y)
+                        if a < 0 then a = a + tau end
+                        local slice = math.floor(a / per)
+                        local off = a - slice * per
+                        local d = math.sqrt(d2)
+                        local edge = d * off < spoke or d * (per - off) < spoke
+                        -- Spokes show white across the filled slices, black across the empty.
+                        if slice < filled then ink = edge and 1 or 2 else ink = edge and 2 or 1 end
+                    end
+                end
+            end
+            if ink ~= runInk then
+                if runInk > 0 then
+                    bb:paintRect(X + runStart, Y + y, x - runStart, 1, runInk == 2 and UI.BLACK or UI.WHITE)
+                end
+                runInk, runStart = ink, x
+            end
+        end
+    end
+end
+
+--- A track: ten boxes, each showing its ticks as the strokes of a box: one,
+-- two, three ticks as lines; four as a filled box.
+function Canvas:trackBoxes(x, y, w, h, ticks)
+    local gap = 4
+    local bw = (w - 9 * gap) / 10
+    for b = 0, 9 do
+        local bx = x + b * (bw + gap)
+        local k = ticks - b * 4
+        if k >= 4 then
+            self:fill(bx, y, bw, h, UI.BLACK, 4)
+        else
+            self:stroke(bx, y, bw, h, 2, UI.BLACK, 4)
+            -- The strokes, in pixels.
+            local X, Y = self.dimen.x + self:px(bx), self.dimen.y + self:px(y)
+            local W, H = self:px(bx + bw) - self:px(bx), self:px(y + h) - self:px(y)
+            local p, t = self:px(4), math.max(2, self:px(3))
+            local rows = H - 2 * p
+            for i = 0, rows - 1 do
+                local dx = math.floor((W - 2 * p - t) * i / rows)
+                if k >= 1 then self.bb:paintRect(X + p + dx, Y + p + i, t, 1, UI.BLACK) end -- "\"
+                if k >= 2 then self.bb:paintRect(X + W - p - t - dx, Y + p + i, t, 1, UI.BLACK) end -- "/"
+            end
+            if k >= 3 then self.bb:paintRect(X + p, Y + math.floor(H / 2) - 1, W - 2 * p, t, UI.BLACK) end
+        end
+    end
+end
+
 -- ---- shared pieces ---------------------------------------------------------------
 
 --- The black band with the screen's name. `chip` = { text, fn } puts a
