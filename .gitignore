@@ -1,2 +1,1 @@
-*.png
-!docs/*.png
+# Screenshots from tools/xdo.py and tools/shots.sh land in /tmp, not here.

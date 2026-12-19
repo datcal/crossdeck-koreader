@@ -4,6 +4,8 @@
 #   tools/emu.sh start [WIDTH HEIGHT]   (default 1072x1448, a Kobo Clara's screen)
 #   tools/emu.sh stop
 # CROSSDECK_OPEN=dice (or oracle) opens that tool as KOReader starts.
+# PLUGIN=/path/to/crossdeck.koplugin runs another copy, e.g. one made with
+# git archive, to test what is in the repository rather than what is on disk.
 # KOREADER points at the unpacked AppImage's usr/lib/koreader.
 set -e
 KOREADER=${KOREADER:-/tmp/ko/squashfs-root/usr/lib/koreader}
@@ -14,7 +16,7 @@ case "$1" in
 start)
     W=${2:-1072}; H=${3:-1448}
     mkdir -p "$EMU_HOME/.config/koreader/plugins" "$EMU_HOME/books"
-    ln -sfn "$REPO/crossdeck.koplugin" "$EMU_HOME/.config/koreader/plugins/crossdeck.koplugin"
+    ln -sfn "${PLUGIN:-$REPO/crossdeck.koplugin}" "$EMU_HOME/.config/koreader/plugins/crossdeck.koplugin"
     Xvfb "$DISPLAY_NUM" -screen 0 "${W}x${H}x24" >/tmp/xvfb.log 2>&1 &
     echo $! > /tmp/emu-xvfb.pid
     sleep 1
