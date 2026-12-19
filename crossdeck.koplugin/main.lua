@@ -25,6 +25,7 @@ local TOOLS = {
     { id = "hp", title = _("Hit Points"), module = "crossdeck/hpscreen", event = "CrossDeckHitPoints" },
     { id = "clocks", title = _("Clocks"), module = "crossdeck/clocksscreen", event = "CrossDeckClocks" },
     { id = "turns", title = _("Turns"), module = "crossdeck/turnsscreen", event = "CrossDeckTurns" },
+    { id = "map", title = _("Map Crawl"), module = "crossdeck/mapscreen", event = "CrossDeckMapCrawl" },
 }
 
 -- Each tool as a gesture action: Gesture manager > General > "CrossDeck: Dice".
