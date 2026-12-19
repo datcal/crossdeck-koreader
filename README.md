@@ -61,14 +61,24 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 
 ## Install
 
-1. Download this repository (Code > Download ZIP) and unzip it.
-2. Copy the `crossdeck.koplugin` folder into KOReader's `plugins` folder on the
-   reader:
-   - Kobo: `.adds/koreader/plugins/`
+1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
+   and download the zip under **Assets** (`crossdeck-koreader-v0.1.0.zip` or
+   newer). Unzip it: you get one folder, `crossdeck.koplugin`.
+2. Connect the reader to your computer and copy that folder into KOReader's
+   `plugins` folder:
+   - Kobo: `.adds/koreader/plugins/` (`.adds` is hidden; show hidden files to
+     see it)
    - Kindle: `koreader/plugins/`
    - PocketBook: `applications/koreader/plugins/`
    - Android: `koreader/plugins/` on the device's storage
-3. Restart KOReader.
+3. Eject the reader and restart KOReader.
+
+To update, do the same with the newer release, replacing the old
+`crossdeck.koplugin` folder. What you have rolled and drawn is kept elsewhere
+(see below), so it survives the update.
+
+You can also take the newest, unreleased version from this page: Code >
+Download ZIP, unzip it, and copy the `crossdeck.koplugin` folder from inside.
 
 Then open the top menu, go to the Tools tab (the crossed tools), and find
 **CrossDeck** at the end of it (on its second page). Each tool can also be put
