@@ -78,7 +78,9 @@ local font_cache = {}
 -- A face whose em is `size` design units.
 function Canvas:face(size, regular)
     local px = math.max(6, math.floor(size * self.unit + 0.5))
-    local name = regular and "NotoSans-Regular.ttf" or "NotoSans-Bold.ttf"
+    -- `regular` is true for the regular cut, or "serif" for the reading face.
+    local name = regular == "serif" and "NotoSerif-Regular.ttf"
+        or regular and "NotoSans-Regular.ttf" or "NotoSans-Bold.ttf"
     local key = name .. px
     if not font_cache[key] then
         font_cache[key] = Font:getFace(name, px / (Screen:scaleBySize(1000) / 1000))
@@ -194,7 +196,7 @@ function Canvas:para(x, y, w, h, str, size, opts)
     opts = opts or {}
     local tb = TextBoxWidget:new{
         text = str,
-        face = self:face(size, not opts.bold),
+        face = self:face(size, opts.serif and "serif" or not opts.bold),
         width = self:px(w),
         height = h and self:px(h) or nil,
         height_overflow_show_ellipsis = h and true or nil,
@@ -369,6 +371,42 @@ function UI.bottomBar(c, left, leftFn, right, rightFn, rightOn)
         end
     end
     return y
+end
+
+-- ---- the story tools' look (Prompts, Turns, Map Crawl) ------------------------
+
+UI.TITLE_H = 72
+
+--- "‹ Title", large on paper; tapping it goes back. Returns where the
+-- screen starts under it.
+function UI.storyTitle(c, title, back)
+    local m = UI.MARGIN
+    c:text(m - 4, 14, 26, 50, "‹", UI.DISPLAY)
+    c:text(m + 22, 12, c.W - 2 * m - 22, 54, title, c:fit(title, c.W - 2 * m - 22, { UI.DISPLAY, UI.UI }),
+        { align = "left" })
+    c:hot(0, 0, c.W, UI.TITLE_H, back or function() c:onClose() end)
+    return UI.TITLE_H + 6
+end
+
+--- A small grey label in capitals.
+function UI.smallLabel(c, x, y, w, text, align)
+    c:text(x, y, w, 20, text, UI.TILE, { align = align or "left" })
+end
+
+--- A card with a double edge, as CrossDeck draws its decks.
+function UI.storyCard(c, x, y, w, h)
+    c:fill(x, y, w, h, UI.WHITE, 12)
+    c:stroke(x, y, w, h, 2, UI.BLACK, 12)
+    c:stroke(x + 5, y + 5, w - 10, h - 10, 1, UI.BLACK, 9)
+end
+
+--- A story button: rounded, black when `solid`.
+function UI.storyButton(c, x, y, w, h, label, solid, fn, size)
+    c:fill(x, y, w, h, solid and UI.BLACK or UI.WHITE, 10)
+    c:stroke(x, y, w, h, 2, UI.BLACK, 10)
+    local s = size or c:fit(label, w - 10, { UI.BUTTON, UI.TILE })
+    c:text(x + 4, y, w - 8, h, label, s, { color = solid and UI.WHITE or UI.BLACK })
+    if fn then c:hot(x, y, w, h, fn) end
 end
 
 return UI
