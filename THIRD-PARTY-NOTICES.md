@@ -40,7 +40,9 @@ CrossDeck's `src/apps_local/tabletop/art/` by `tools/gen_art.py`):
 - **Card backs** (`back0` .. `back2`): The Pale Motel's three backs (diamonds,
   chevrons, rays).
 - **Dice** (`d4` .. `d100`): plain outlines drawn for CrossDeck.
-- **Map Crawl's marks** (`icons/map/`): Lucide icons (lucide.dev, from the
+- **Map Crawl's marks** (`icons/map/`) and **the menu's icons** for Hit
+  Points, Prompts, Turns and Map Crawl (`icons/menu/`: heart-pulse,
+  scroll-text, swords, map): Lucide icons (lucide.dev, from the
   lucide-static package), ISC, Copyright (c) 2026 Lucide Icons and
   Contributors; the full licence is in `icons/map/LICENSE`. Their colour is set
   to black and their stroke made slightly heavier for e-ink.

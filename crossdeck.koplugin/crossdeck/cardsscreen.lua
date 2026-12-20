@@ -101,24 +101,29 @@ function TarotScreen:draw(c)
             c:text(0, y + h + 6, W, 30, #deck.order > 0 and "Shuffled. Tap DRAW." or "The deck is empty.",
                 UI.BUTTON, { regular = true })
         else
-            Art.tarot(c, x, y, w, h, deck.current[1])
-            if deck.current[1].reversed then c:text(0, y + h + 6, W, 30, "REVERSED", UI.BUTTON) end
+            -- The card, its name under it.
+            local d = deck.current[1]
+            Art.tarot(c, x, y, w, h, d)
+            local name = Cards.name(d.id, true) .. (d.reversed and ", REVERSED" or "")
+            c:text(m, y + h + 6, W - 2 * m, 30, name, c:fit(name, W - 2 * m, { UI.BUTTON, UI.TILE }))
         end
     else
-        -- Past, present, future: the cards and their labels (REVERSED, then
-        -- the place) centred between the chips and the strip.
+        -- Past, present, future: the place heads each card, its name under
+        -- it, REVERSED last; all of it centred between the chips and the strip.
         local places = { "PAST", "PRESENT", "FUTURE" }
-        local labels = 8 + 22 + 4 + 26
-        local ch = math.min(226, bottom + 34 - TOP - labels)
+        local labels = 32 + 6 + 40 + 2 + 22
+        local room = bottom + 34 - TOP
+        local ch = math.min(226, room - labels)
         local cw = math.min(140, ch * 140 / 226, (W - 2 * m - 2 * 12) / 3)
         ch = cw * 226 / 140
         local gap = (W - 3 * cw - 2 * m) / 2
-        local top = TOP + math.max(0, (bottom + 34 - TOP - ch - labels) / 2)
+        local top = TOP + math.max(0, (room - ch - labels) / 2) + 32
         for i, card in ipairs(deck.current) do
             local x = m + (i - 1) * (cw + gap)
+            c:text(x, top - 32, cw, 26, places[i], UI.BUTTON, { color = UI.GREY })
             Art.tarot(c, x, top, cw, ch, card)
-            if card.reversed then c:text(x, top + ch + 8, cw, 22, "REVERSED", UI.TILE) end
-            c:text(x, top + ch + 34, cw, 26, places[i], UI.BUTTON, { color = UI.GREY })
+            c:para(x, top + ch + 6, cw, 40, Cards.name(card.id, true), UI.TILE, { align = "center", bold = true })
+            if card.reversed then c:text(x, top + ch + 48, cw, 22, "REVERSED", UI.TILE) end
         end
     end
     Art.earlier(c, deck, true, stripTop)

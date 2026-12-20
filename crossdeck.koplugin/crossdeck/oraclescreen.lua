@@ -82,7 +82,7 @@ function OracleScreen:nextGenre()
 end
 
 function OracleScreen:openLog()
-    UIManager:show(OracleScreen.Log:new{ state = self.state, save = self.save, parent = self })
+    UIManager:show(OracleScreen.Log:new{ state = self.state, save = self.save, parent = self }, "ui")
 end
 
 -- ---- drawing --------------------------------------------------------------------

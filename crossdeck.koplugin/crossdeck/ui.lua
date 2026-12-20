@@ -380,6 +380,16 @@ function Canvas:image(name, x, y, w, h, turned)
     img:free()
 end
 
+--- A small triangle pointing down: "this opens a list".
+function Canvas:triangleDown(x, y, w, h, color)
+    local X, Y = self.dimen.x + self:px(x), self.dimen.y + self:px(y)
+    local W, H = self:px(w), self:px(h)
+    for i = 0, H - 1 do
+        local inset = math.floor(W * i / (2 * H))
+        self.bb:paintRect(X + inset, Y + i, W - 2 * inset, 1, color)
+    end
+end
+
 --- A clock: a circle of slices, clockwise from twelve, the filled ones solid
 -- black, each slice edge a spoke. Drawn a row of runs at a time, in pixels.
 function Canvas:clockFace(cx, cy, radius, slices, filled)
@@ -456,6 +466,12 @@ function UI.header(c, title, right, chip)
     c:fill(0, 0, c.W, UI.HEADER_H, UI.BLACK)
     c:text(UI.MARGIN, 8, c.W - 2 * UI.MARGIN, UI.HEADER_H - 16, title, UI.DISPLAY,
         { align = "left", color = UI.WHITE })
+    if c.switchTool then
+        -- The title opens the list of tools, a small triangle says so.
+        local tw = c:textWidth(title, UI.DISPLAY)
+        c:triangleDown(UI.MARGIN + tw + 10, UI.HEADER_H / 2 - 3, 14, 8, UI.WHITE)
+        c:hot(UI.MARGIN - 8, 8, tw + 40, UI.HEADER_H - 16, function() c:switchTool() end)
+    end
     if chip then
         local gw = c:textWidth(chip[1], UI.BUTTON) + 36
         local gx = c.W - UI.MARGIN - gw
@@ -521,12 +537,17 @@ UI.TITLE_H = 72
 -- screen starts under it.
 function UI.storyTitle(c, title, back)
     local m = UI.MARGIN
+    local room = c.W - 2 * m - 22 - (c.switchTool and 30 or 0)
+    local size = c:fit(title, room, { UI.DISPLAY, UI.UI })
     c:text(m - 4, 14, 26, 50, "‹", UI.DISPLAY)
-    c:text(m + 22, 12, c.W - 2 * m - 22, 54, title, c:fit(title, c.W - 2 * m - 22, { UI.DISPLAY, UI.UI }),
-        { align = "left" })
-    -- The zone is the title itself, so the D-pad's ring fits round it.
-    local tw = math.min(c:textWidth(title, UI.DISPLAY), c.W - 2 * m - 22)
-    c:hot(m - 8, 8, tw + 38, UI.TITLE_H - 14, back or function() c:onClose() end)
+    c:text(m + 22, 12, room, 54, title, size, { align = "left" })
+    -- The chevron goes back; the title, with its triangle, opens the list of tools.
+    c:hot(m - 10, 8, 36, UI.TITLE_H - 14, back or function() c:onClose() end)
+    if c.switchTool then
+        local tw = math.min(c:textWidth(title, size), room)
+        c:triangleDown(m + 22 + tw + 10, 34, 14, 8, UI.BLACK)
+        c:hot(m + 30, 8, tw + 30, UI.TITLE_H - 14, function() c:switchTool() end)
+    end
     return UI.TITLE_H + 6
 end
 

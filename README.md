@@ -19,7 +19,7 @@ All nine of CrossDeck's tabletop and story tools:
   over; the last five draws stay in a strip underneath.
 - **Tarot**: all 78 cards, or only the major or minor arcana, drawn one at a
   time or as a past-present-future spread, with reversals on or off. The cards
-  are Pamela Colman Smith's 1909 drawings.
+  are Pamela Colman Smith's 1909 drawings, with each card's name under it.
 - **Dice**: tap a die kind to add it (d4, d6, d8, d10, d12, d20, d100, up to
   twelve), ROLL rolls them all. Tap a die in the tray to take it away. The last
   six totals stay underneath.
@@ -80,11 +80,21 @@ To update, do the same with the newer release, replacing the old
 You can also take the newest, unreleased version from this page: Code >
 Download ZIP, unzip it, and copy the `crossdeck.koplugin` folder from inside.
 
-Then open the top menu, go to the Tools tab (the crossed tools), and find
-**CrossDeck** at the end of it (on its second page). Each tool can also be put
-on a gesture: Settings (the cog) > Taps and gestures > Gesture manager, pick a
-gesture (a corner tap, say), then General, where "CrossDeck: Dice", "CrossDeck:
-Oracle" and the rest are listed.
+Then open the top menu, go to the Tools tab (the crossed tools), and pick
+**CrossDeck** at the end of it (on its second page). That opens the CrossDeck
+menu: nine tiles, one per tool, each showing where you are (cards left, the
+last roll, the nearest clock and so on). Tap a tile to open the tool; the back
+key in the bottom corner takes you back to the menu, and from the menu back to
+your book.
+
+Inside a tool, tap its name at the top (the one with the small triangle) for a
+**Go to** list: the CrossDeck menu or any other tool, without going back first.
+
+Each tool, and the menu itself, can also be put on a gesture: Settings (the
+cog) > Taps and gestures > Gesture manager, pick a gesture (a corner tap, say),
+then General, where "CrossDeck: menu", "CrossDeck: Dice", "CrossDeck: Oracle"
+and the rest are listed. A tool opened from a gesture goes straight back to
+your book when you close it.
 
 What you roll is kept in `settings/crossdeck.lua` in KOReader's folder, so it
 is still there next time.
@@ -92,7 +102,7 @@ is still there next time.
 **Readers with buttons** (PocketBook Basic Lux, older Kindles and others): a
 ring shows which key is chosen. The D-pad moves it, OK presses that key, and
 the page buttons turn pages where a tool has them (the oracle's log, prompts).
-Menu closes a tool, and so does Back where there is one; on readers with only
+Menu closes a tool (back to the CrossDeck menu if you came from there), and so does Back where there is one; on readers with only
 a few buttons, Left also closes it once there is nothing further left. On a
 touch screen the ring stays hidden until an arrow key is pressed.
 
@@ -101,8 +111,8 @@ touch screen the ring stays hidden until an arrow key is pressed.
 Ironsworn's oracle tables by Shawn Tomkin (CC BY 4.0); the One Page Solo Engine
 by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0); the
 tarot by Pamela Colman Smith (public domain); suits and the joker from
-game-icons.net (CC BY 3.0); Map Crawl's marks from Lucide (ISC). Full credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
-under Tools > CrossDeck > About and credits. The code is MIT.
+game-icons.net (CC BY 3.0); Map Crawl's marks and the menu's icons from Lucide (ISC). Full credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
+under ABOUT on the CrossDeck menu. The code is MIT.
 
 ## Working on it
 
