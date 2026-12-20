@@ -71,6 +71,7 @@ function PromptsScreen:openDeck(name)
     f:close()
     self.deck = Prompts.parse(text)
     self.openName = name
+    self.focus = nil
     local p = self.state.prompts
     p.last = name
     local place = Prompts.placeFor(p, name)
@@ -81,8 +82,17 @@ function PromptsScreen:openDeck(name)
 end
 
 function PromptsScreen:closeDeck()
-    self.deck, self.openName, self.order = nil, nil, nil
+    self.deck, self.openName, self.order, self.focus = nil, nil, nil, nil
     self:refresh()
+end
+
+-- Back, Menu or Left from a deck goes to the list, as the title does.
+function PromptsScreen:onClose()
+    if self.deck then
+        self:closeDeck()
+        return true
+    end
+    return UI.Canvas.onClose(self)
 end
 
 function PromptsScreen:place() return Prompts.placeFor(self.state.prompts, self.openName) end
@@ -176,6 +186,7 @@ function PromptsScreen:drawList(c)
         c:hot(m, y, W - 2 * m, rowH - 10, function()
             if self:openDeck(f) then self:refresh() end
         end)
+        if i == 1 then c.defaultFocus = { x = m, y = y } end
         y = y + rowH
     end
     -- The folder, a key to choose another, and paging when there is more than one page.
@@ -214,7 +225,7 @@ function PromptsScreen:drawDeck(c)
     local buttonsTop = H - 2 * 60 - 18
     local ch = buttonsTop - 16 - y
     UI.storyCard(c, m, y, W - 2 * m, ch)
-    c:hot(m, y, W - 2 * m, ch, function() self:step(1) end)
+    c:hot(m, y, W - 2 * m, ch, function() self:step(1) end, true)
     local pad = 34
     local iw, ih = W - 2 * m - 2 * pad, ch - 2 * pad
     if count == 0 then
@@ -245,6 +256,7 @@ function PromptsScreen:drawDeck(c)
     local bw = (W - 2 * m - 12) / 2
     UI.storyButton(c, m, buttonsTop, bw, 56, "Back one", false, function() self:step(-1) end)
     UI.storyButton(c, m + bw + 12, buttonsTop, bw, 56, "Next", true, function() self:step(1) end)
+    c.defaultFocus = { x = m + bw + 12, y = buttonsTop }
     UI.storyButton(c, m, buttonsTop + 68, bw, 52, p.shuffled and "In order" or "Shuffle", false,
         function() self:toggleShuffle() end)
     UI.storyButton(c, m + bw + 12, buttonsTop + 68, bw, 52, "Start over", false, function() self:restart() end)

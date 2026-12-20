@@ -89,8 +89,12 @@ Oracle" and the rest are listed.
 What you roll is kept in `settings/crossdeck.lua` in KOReader's folder, so it
 is still there next time.
 
-Readers with buttons and no touch screen (older Kindles) can open the tools
-but not yet use them; the back button closes them.
+**Readers with buttons** (PocketBook Basic Lux, older Kindles and others): a
+ring shows which key is chosen. The D-pad moves it, OK presses that key, and
+the page buttons turn pages where a tool has them (the oracle's log, prompts).
+Menu closes a tool, and so does Back where there is one; on readers with only
+a few buttons, Left also closes it once there is nothing further left. On a
+touch screen the ring stays hidden until an arrow key is pressed.
 
 ## Credits
 

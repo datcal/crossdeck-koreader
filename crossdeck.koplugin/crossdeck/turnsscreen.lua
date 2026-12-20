@@ -95,7 +95,7 @@ function TurnsScreen:draw(c)
             self.selected, self.clearArmed = 0, false
             self:refresh()
         end
-    end)
+    end, true)
 
     -- The round, and whose turn it is.
     local round = "Round " .. t.round
@@ -177,6 +177,9 @@ function TurnsScreen:draw(c)
         UI.storyButton(c, m, turnTop, 110, 60, "Back", false, function() self:act("prev") end)
         UI.storyButton(c, m + 122, turnTop, W - 2 * m - 122, 60, "Next turn", true, function() self:act("next") end,
             UI.UI)
+        c.defaultFocus = { x = m + 122, y = turnTop }
+    elseif #t.e < Turns.MAX then
+        c.defaultFocus = { x = m, y = actTop }
     end
 end
 

@@ -63,7 +63,15 @@ function Canvas:init()
     self:measure()
     self.hotspots = {}
     if Device:hasKeys() then
-        self.key_events.Close = { { Device.input.group.Back } }
+        -- Back closes; readers without a Back key (PocketBook's few-key ones)
+        -- close with Menu, as KOReader's own screens do, or Left at the edge.
+        local close = { "Menu" }
+        for _, k in ipairs(Device.input.group.Back) do table.insert(close, k) end
+        self.key_events.Close = { { close } }
+        self.key_events.FocusMove = { { { "Up", "Down", "Left", "Right" } } }
+        self.key_events.FocusPress = { { "Press" } }
+        self.key_events.PageFwd = { { Device.input.group.PgFwd } }
+        self.key_events.PageBack = { { Device.input.group.PgBack } }
     end
     if Device:isTouchDevice() then
         self.ges_events.Tap = { GestureRange:new{ ges = "tap", range = self.dimen } }
@@ -93,8 +101,10 @@ function Canvas:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self.bb = bb
     self.hotspots = {}
+    self.defaultFocus = nil
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, UI.WHITE)
     self:draw(self)
+    self:drawFocus()
     self.bb = nil
 end
 
@@ -117,6 +127,133 @@ function Canvas:onTap(_, ges)
     return true
 end
 
+-- ---- buttons: a focus ring moved with the D-pad, pressed with OK --------------
+
+-- Readers without a touch screen show the ring from the start; others once
+-- an arrow key is used.
+local function showsFocus(self)
+    return not Device:isTouchDevice() or self.keysUsed
+end
+
+local function fewKeys()
+    return Device:hasFewKeys() or os.getenv("CROSSDECK_FEWKEYS") == "1"
+end
+
+local function centre(h) return h.x + h.w / 2, h.y + h.h / 2 end
+
+-- Finds the focused key among this paint's keys: the same box if it is still
+-- there, else the nearest one, else the screen's main key, else the first.
+function Canvas:currentFocus()
+    local spots = {}
+    for _, h in ipairs(self.hotspots) do
+        if not h.nofocus then table.insert(spots, h) end
+    end
+    if #spots == 0 then return nil, spots end
+    local f = self.focus
+    if f then
+        local best, bestD
+        for _, h in ipairs(spots) do
+            if h.x == f.x and h.y == f.y and h.w == f.w and h.h == f.h then return h, spots end
+            local hx, hy = centre(h)
+            local fx, fy = centre(f)
+            local d = (hx - fx) ^ 2 + (hy - fy) ^ 2
+            if not bestD or d < bestD then best, bestD = h, d end
+        end
+        return best, spots
+    end
+    if self.defaultFocus then
+        for _, h in ipairs(spots) do
+            if h.x == self.defaultFocus.x and h.y == self.defaultFocus.y then return h, spots end
+        end
+    end
+    return spots[1], spots
+end
+
+function Canvas:drawFocus()
+    if not showsFocus(self) then return end
+    local h = self:currentFocus()
+    if not h then return end
+    self.focus = { x = h.x, y = h.y, w = h.w, h = h.h }
+    -- A black ring with white inside it, so it shows on paper and on black.
+    self:stroke(h.x - 7, h.y - 7, h.w + 14, h.h + 14, 4, UI.BLACK, 14)
+    self:stroke(h.x - 3, h.y - 3, h.w + 6, h.h + 6, 2, UI.WHITE, 12)
+end
+
+-- The nearest key in that direction: ahead of this one, with a sideways
+-- step counting three times as far, so a row is followed before a jump.
+function Canvas:neighbour(from, spots, dir)
+    local fx, fy = centre(from)
+    local best, bestScore
+    for _, h in ipairs(spots) do
+        if h ~= from then
+            local hx, hy = centre(h)
+            local ahead, side
+            if dir == "Up" then
+                ahead, side = from.y - (h.y + h.h), 0
+                if h.x + h.w <= from.x or h.x >= from.x + from.w then side = math.abs(hx - fx) end
+            elseif dir == "Down" then
+                ahead, side = h.y - (from.y + from.h), 0
+                if h.x + h.w <= from.x or h.x >= from.x + from.w then side = math.abs(hx - fx) end
+            elseif dir == "Left" then
+                ahead, side = from.x - (h.x + h.w), 0
+                if h.y + h.h <= from.y or h.y >= from.y + from.h then side = math.abs(hy - fy) end
+            else
+                ahead, side = h.x - (from.x + from.w), 0
+                if h.y + h.h <= from.y or h.y >= from.y + from.h then side = math.abs(hy - fy) end
+            end
+            if ahead > -4 then
+                local score = math.max(ahead, 0) + 3 * side
+                if not bestScore or score < bestScore then best, bestScore = h, score end
+            end
+        end
+    end
+    return best
+end
+
+function Canvas:onFocusMove(_, key)
+    local dir = key and key.key
+    local first = not showsFocus(self)
+    self.keysUsed = true
+    local cur, spots = self:currentFocus()
+    if not cur then
+        if dir == "Left" and fewKeys() then return self:onClose() end
+        return true
+    end
+    if first then
+        -- The first arrow only shows where the ring is.
+        self.focus = { x = cur.x, y = cur.y, w = cur.w, h = cur.h }
+        self:refresh()
+        return true
+    end
+    local nextKey = self:neighbour(cur, spots, dir)
+    if not nextKey then
+        -- At the left edge, Left goes back on readers with few keys.
+        if dir == "Left" and fewKeys() then return self:onClose() end
+        return true
+    end
+    self.focus = { x = nextKey.x, y = nextKey.y, w = nextKey.w, h = nextKey.h }
+    self:refresh()
+    return true
+end
+
+function Canvas:onFocusPress()
+    self.keysUsed = true
+    local cur = self:currentFocus()
+    if cur then cur.fn() end
+    return true
+end
+
+-- The page keys turn pages where a screen has them.
+function Canvas:onPageFwd()
+    if self.onSwipeDirection then self:onSwipeDirection("west") end
+    return true
+end
+
+function Canvas:onPageBack()
+    if self.onSwipeDirection then self:onSwipeDirection("east") end
+    return true
+end
+
 function Canvas:onSwipe(_, ges)
     if self.onSwipeDirection then self:onSwipeDirection(ges.direction) end
     return true
@@ -130,8 +267,10 @@ end
 
 -- ---- drawing, in design units ----------------------------------------------------
 
-function Canvas:hot(x, y, w, h, fn)
-    table.insert(self.hotspots, { x = x, y = y, w = w, h = h, fn = fn })
+--- A tap zone. `nofocus` keeps it out of the D-pad's path (a zone that
+-- repeats a key, or the whole screen behind the keys).
+function Canvas:hot(x, y, w, h, fn, nofocus)
+    table.insert(self.hotspots, { x = x, y = y, w = w, h = h, fn = fn, nofocus = nofocus })
 end
 
 function Canvas:fill(x, y, w, h, color, r)
@@ -364,6 +503,7 @@ function UI.bottomBar(c, left, leftFn, right, rightFn, rightOn)
         local x = m + bw + 2 * gap + kw
         if rightOn then
             UI.key(c, x, y, kw, UI.BAR_H, right, true, rightFn, { UI.UI, UI.BUTTON })
+            c.defaultFocus = { x = x, y = y }
         else
             -- Not yet: a grey outline, no tap.
             c:stroke(x, y, kw, UI.BAR_H, 2, UI.GREY, 10)
@@ -384,7 +524,9 @@ function UI.storyTitle(c, title, back)
     c:text(m - 4, 14, 26, 50, "‹", UI.DISPLAY)
     c:text(m + 22, 12, c.W - 2 * m - 22, 54, title, c:fit(title, c.W - 2 * m - 22, { UI.DISPLAY, UI.UI }),
         { align = "left" })
-    c:hot(0, 0, c.W, UI.TITLE_H, back or function() c:onClose() end)
+    -- The zone is the title itself, so the D-pad's ring fits round it.
+    local tw = math.min(c:textWidth(title, UI.DISPLAY), c.W - 2 * m - 22)
+    c:hot(m - 8, 8, tw + 38, UI.TITLE_H - 14, back or function() c:onClose() end)
     return UI.TITLE_H + 6
 end
 

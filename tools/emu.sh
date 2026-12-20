@@ -4,6 +4,10 @@
 #   tools/emu.sh start [WIDTH HEIGHT]   (default 1072x1448, a Kobo Clara's screen)
 #   tools/emu.sh stop
 # CROSSDECK_OPEN=dice (or oracle) opens that tool as KOReader starts.
+# DISABLE_TOUCH=1 makes KOReader act as a reader with buttons and no touch
+# screen (arrows: the D-pad, Enter: OK, F1: Menu, PageUp/PageDown: the page
+# buttons); with CROSSDECK_FEWKEYS=1 the plugin also acts as on a PocketBook
+# with few keys, where Left at the edge closes a tool.
 # PLUGIN=/path/to/crossdeck.koplugin runs another copy, e.g. one made with
 # git archive, to test what is in the repository rather than what is on disk.
 # KOREADER points at the unpacked AppImage's usr/lib/koreader.

@@ -218,7 +218,7 @@ function OracleScreen:draw(c)
         local r = o.log[#o.log - i]
         if r then logLine(c, m, recentTop + (i - 1) * 28, cw, 28, r) end
     end
-    if #o.log > 1 then c:hot(m, recentTop, cw, 56, function() self:openLog() end) end
+    if #o.log > 1 then c:hot(m, recentTop, cw, 56, function() self:openLog() end, true) end
 end
 
 -- ---- the log --------------------------------------------------------------------

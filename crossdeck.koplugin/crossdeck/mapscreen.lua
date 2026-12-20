@@ -92,6 +92,7 @@ function MapScreen:draw(c)
                 end
             end
             c:hot(cx, cy, cell, cell, function() self:tap(col, r) end)
+            if col == m.x and r == m.y then c.defaultFocus = { x = cx, y = cy } end
         end
     end
     -- Grid lines over it all, then where you stand.

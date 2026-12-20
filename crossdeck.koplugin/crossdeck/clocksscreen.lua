@@ -43,7 +43,7 @@ function ClocksScreen:draw(c)
             if not self.editing then
                 c:hot(bx, y, 2 * radius + 28, bandH, function()
                     if Clocks.tick(t, 1) then self:changed() end
-                end)
+                end, true)
             end
             c:text(left, y + 40 * k, bx + bw - 14 - left, 28 * k, status, UI.BUTTON * math.max(k, 0.85),
                 { align = "left" })

@@ -12,19 +12,28 @@ from Xlib import X, XK, display
 from Xlib.ext import xtest
 
 d = display.Display(os.environ.get("DISPLAY_NUM", ":99"))
+
+
+def flush():
+    # flush() rather than sync(): sync() trips over a RandR error reply that
+    # python-xlib cannot parse when SDL changes the screen mode.
+    try:
+        d.flush()
+    except AttributeError:
+        pass
 args = sys.argv[1:]
 i = 0
 while i < len(args):
     cmd = args[i]
     if cmd == "tap":
         x, y = int(args[i + 1]), int(args[i + 2]); i += 3
-        xtest.fake_input(d, X.MotionNotify, x=x, y=y); d.sync(); time.sleep(0.05)
-        xtest.fake_input(d, X.ButtonPress, 1); d.sync(); time.sleep(0.08)
-        xtest.fake_input(d, X.ButtonRelease, 1); d.sync(); time.sleep(0.6)
+        xtest.fake_input(d, X.MotionNotify, x=x, y=y); flush(); time.sleep(0.05)
+        xtest.fake_input(d, X.ButtonPress, 1); flush(); time.sleep(0.08)
+        xtest.fake_input(d, X.ButtonRelease, 1); flush(); time.sleep(0.6)
     elif cmd == "key":
         code = d.keysym_to_keycode(XK.string_to_keysym(args[i + 1])); i += 2
-        xtest.fake_input(d, X.KeyPress, code); d.sync(); time.sleep(0.05)
-        xtest.fake_input(d, X.KeyRelease, code); d.sync(); time.sleep(0.6)
+        xtest.fake_input(d, X.KeyPress, code); flush(); time.sleep(0.05)
+        xtest.fake_input(d, X.KeyRelease, code); flush(); time.sleep(0.6)
     elif cmd == "type":
         for ch in args[i + 1]:
             sym = XK.string_to_keysym("space" if ch == " " else ch)
@@ -32,11 +41,11 @@ while i < len(args):
             shift = ch.isupper()
             if shift:
                 xtest.fake_input(d, X.KeyPress, d.keysym_to_keycode(XK.XK_Shift_L))
-            xtest.fake_input(d, X.KeyPress, code); d.sync(); time.sleep(0.03)
+            xtest.fake_input(d, X.KeyPress, code); flush(); time.sleep(0.03)
             xtest.fake_input(d, X.KeyRelease, code)
             if shift:
                 xtest.fake_input(d, X.KeyRelease, d.keysym_to_keycode(XK.XK_Shift_L))
-            d.sync(); time.sleep(0.08)
+            flush(); time.sleep(0.08)
         i += 2
     elif cmd == "wait":
         time.sleep(float(args[i + 1])); i += 2
