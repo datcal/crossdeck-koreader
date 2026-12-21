@@ -16,7 +16,8 @@ It is played by the Player's Guide's Dungeon Exploration, a turn at a time:
   calls for a roll, and an Encounter cuts it short. It removes no Fatigue.
 - Light: a torch can be lit 3 times; a Loss event puts the light out.
   Without light the party risks panic.
-- The party can leave the way it came in, from the entrance.
+- The party can leave the way it came in: every dungeon's way out is its
+  entrance, room 1, and from deeper in it walks back there, a turn a room.
 
 A dungeon is kept on its point of the region, so it is the same when the
 party comes back. The party knows only the rooms it has been in and the
@@ -210,14 +211,54 @@ function Dg.enter(run, rng)
     return (("Into " .. d.name .. ". " .. line):gsub("%s+$", ""):gsub("  ", " "))
 end
 
---- The party leaves, from the entrance. Returns a line, or nil and why not.
+--- The way back to the entrance (room 1) through rooms the party has been
+-- in, along known ways: the rooms to walk through, the last being 1.
+-- Empty at the entrance; nil if there is no known way.
+function Dg.wayOut(d)
+    if d.rooms[d.at].entrance then return {} end
+    local from, queue = { [d.at] = d.at }, { d.at }
+    while #queue > 0 do
+        local i = table.remove(queue, 1)
+        for _, p in ipairs(d.paths) do
+            local j = p.a == i and p.b or p.b == i and p.a or nil
+            if j and not from[j] and Dg.known(p) and d.rooms[j].visited then
+                from[j] = i
+                if d.rooms[j].entrance then
+                    local route = { j }
+                    while from[route[1]] ~= d.at do table.insert(route, 1, from[route[1]]) end
+                    return route
+                end
+                table.insert(queue, j)
+            end
+        end
+    end
+end
+
+--- The party leaves the dungeon. Every dungeon's way out is its entrance,
+-- room 1; from anywhere else the party walks back to it the way it knows,
+-- a turn for each room (rooms already seen: no events). Not while an
+-- encounter or an Exhaustion waits. Returns a line, or nil and why not.
 function Dg.leave(run)
     local d = Dg.current(run)
     if not d then return nil, "Not in a dungeon." end
-    if not d.rooms[d.at].entrance then return nil, "The way out is from room 1, the entrance." end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
+    local route = Dg.wayOut(d)
+    if not route then return nil, "No known way back to the entrance, room 1." end
+    local back = ""
+    if #route > 0 then
+        for _, i in ipairs(route) do
+            T.nextTurn(run.time)
+            d.turns = (d.turns or 0) + 1
+            d.at = i
+        end
+        d.event = nil
+        back = "Back through room" .. (#route > 1 and "s " or " ") .. table.concat(route, ", ")
+            .. " to the entrance (" .. #route .. " turn" .. (#route == 1 and "" or "s") .. "). "
+    end
     run.inside = nil
     run.time.mode = "wilds"
-    local line = "Out of " .. d.name .. " after " .. (d.turns or 0) .. " turns."
+    local line = back .. "Out of " .. d.name .. " after " .. (d.turns or 0) .. " turns."
     J.add(line, "dungeon")
     return line
 end

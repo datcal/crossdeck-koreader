@@ -126,8 +126,11 @@ deletes them.
   Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
   room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
   for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
-  meet a Monster room's MONSTER on the encounter card, and LEAVE from the
-  entrance. A dungeon stays as you left it. The card under the map has two
+  meet a Monster room's MONSTER on the encounter card, and LEAVE. Every
+  dungeon's way out is its entrance, room 1, marked EXIT on the map; LEAVE
+  works from any room: the party walks back the way it came, a turn for
+  each room, and out (not while an encounter or an Exhaustion waits). A
+  dungeon stays as you left it. The card under the map has two
   parts. **What's here**: the room's rolls on Cairn's Dungeon tables, worded
   as a prompt for you to interpret ("A creature, levitating.", "A trap that
   impales, set off by pulling."). **Event this turn**: the Dungeon Event and

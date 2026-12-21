@@ -53,7 +53,9 @@ Monster rooms; in the wilds a bestiary group that fits the kind of place),
 how many (one of a monster with 10 HP or more or a detachment, else 1d4),
 and AVOID, a DEX save by a PC the player picks (a success slips away, a
 failure starts the fight); the short meanings shown with each Reaction; the
-wording of dungeon rooms' table rolls as prompts.
+wording of dungeon rooms' table rolls as prompts; a dungeon's one way out
+is its entrance, and leaving from deeper in walks back through rooms
+already seen, a turn each, without events.
 The Cairn menu's character, cairn and journal icons were drawn for the plugin (MIT).
 
 **Art** (`crossdeck.koplugin/icons/` and `crossdeck.koplugin/art/`, made from

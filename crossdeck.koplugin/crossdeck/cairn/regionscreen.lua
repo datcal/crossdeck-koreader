@@ -18,7 +18,7 @@ A dungeon: its rooms by number, those the party knows of (filled once
 entered). Tap a room for the way there and MOVE to go (a turn; a new room
 calls for a Dungeon Events roll, and a trap may spring); SEARCH, REST and
 LIGHT take a turn each; MONSTER, in a Monster room, meets its monster;
-LEAVE, from the entrance, goes back out. INFO tells its history. The card
+LEAVE walks back to the entrance (room 1, EXIT on the map) and out. INFO tells its history. The card
 under the map says WHAT'S HERE (the room's prompts from Cairn's Dungeon
 tables, to interpret) and the EVENT this turn, if any, and what it asks:
 Exhaustion's choices take the keys' place until one is made.
@@ -174,6 +174,13 @@ local function drawMap(c, nodes, paths, x, y, w, h, o)
                 c:text(px - r, py - r, 2 * r, 2 * r, o.label(i), r < 15 and UI.TILE or UI.BUTTON,
                     { color = filled and UI.WHITE or UI.BLACK })
                 if p.note then c:disc(px + r * 0.8, py - r * 0.8, 5, UI.BLACK) end
+                local tag = o.tag and o.tag(i)
+                if tag then
+                    -- A black tab under the point: "EXIT".
+                    local tw = c:textWidth(tag, UI.TILE) + 12
+                    c:fill(px - tw / 2, py + r + 4, tw, 20, UI.BLACK, 4)
+                    c:text(px - tw / 2, py + r + 4, tw, 20, tag, UI.TILE, { color = UI.WHITE })
+                end
             end
             where[i] = { px, py }
         end
@@ -208,6 +215,7 @@ local function dungeonOpts(d, selected)
         width = function() return 3 end,
         filled = function(i) return d.rooms[i].visited end,
         label = function(i) return tostring(i) end,
+        tag = function(i) return d.rooms[i].entrance and "EXIT" or nil end,
     }
 end
 
@@ -310,6 +318,15 @@ function Screen:dungeonCard(c, x, y, w, h, d)
         lead = "Unknown until the party goes in."
     end
     if r.note then table.insert(more, "Note: " .. r.note) end
+    if i == d.at and not self.note then
+        local out = Dg.wayOut(d)
+        if r.entrance then
+            table.insert(more, "The way out is here: LEAVE goes back outside.")
+        elseif out then
+            table.insert(more, "The way out: room 1, " .. #out .. " room" .. (#out == 1 and "" or "s")
+                .. " back. LEAVE walks you out.")
+        end
+    end
     if self.note and not self.selected then
         table.insert(more, self.note)
     elseif i ~= d.at then
@@ -383,7 +400,8 @@ end
 
 function Screen:drawDungeon(c, d)
     local run = self:run()
-    UI.header(c, "DUNGEON", "Turn " .. run.time.turn .. (d.lit and ", lit" or ", dark"))
+    UI.header(c, "DUNGEON", "Turn " .. run.time.turn .. (d.lit and ", lit" or ", dark")
+        .. (d.rooms[d.at].entrance and "  \u{00B7}  at the exit" or ""))
     local barY = c.H - UI.BAR_H - 12
     local infoH, keyH = math.max(176, math.floor((c.H - 640) * 0.25) + 176), 44
     local keysY = barY - 10 - keyH
@@ -403,25 +421,22 @@ function Screen:drawDungeon(c, d)
             { "A RATION EACH", function() self:act(Dg.exhaustRation) end },
         })
     else
-        local last
-        if room.entrance then
-            last = { "LEAVE", function() self:act(Dg.leave) end }
-        elseif room.type == "monster" and not room.cleared and Dg.monsterGroup(room) then
-            last = { "MONSTER", function()
+        local list = {
+            { "SEARCH", function() self:act(Dg.search) end },
+            { "REST", function() self:act(Dg.rest) end },
+            { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
+        }
+        if room.type == "monster" and not room.cleared and Dg.monsterGroup(room) then
+            table.insert(list, { "MONSTER", function()
                 self:act(function(r)
                     local m = E.roomMonster(room)
                     E.start(r, nil, { monster = m.name, why = "this room's " .. room.t:lower() })
                 end)
-            end }
-        else
-            last = { "LEAVE", nil }
+            end })
         end
-        keys(c, keysY, keyH, {
-            { "SEARCH", function() self:act(Dg.search) end },
-            { "REST", function() self:act(Dg.rest) end },
-            { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
-            last,
-        })
+        -- Every dungeon has a way out: its entrance, room 1. LEAVE walks back to it from anywhere.
+        table.insert(list, { "LEAVE", Dg.wayOut(d) and function() self:act(Dg.leave) end or nil })
+        keys(c, keysY, keyH, list)
     end
     local p = self.selected and Dg.pathBetween(d, d.at, self.selected)
     local canGo = p and Dg.known(p) and not waiting or false
@@ -431,7 +446,7 @@ function Screen:drawDungeon(c, d)
             .. "(damage to STR or DEX). SEARCH (a turn) finds a room's hidden ways and its trap; a second turn in the "
             .. "same room calls for an event. REST (a turn, with light) brings back all HP but no Fatigue, unless an "
             .. "encounter cuts it short. A torch can be lit 3 times; a Loss puts it out; in the dark the party risks "
-            .. "panic. MONSTER, in a monster's room, meets it. LEAVE from the entrance, room 1.\n\nWHAT'S HERE\n"
+            .. "panic. MONSTER, in a monster's room, meets it. LEAVE: every dungeon's way out is its entrance, room 1, marked EXIT on the map; from any other room LEAVE walks back to it the way you came, a turn for each room.\n\nWHAT'S HERE\n"
             .. "A room's words are prompts from Cairn's Dungeon tables, to interpret: \"A creature, levitating\" is "
             .. "for you to imagine.\n\nEVENTS\nAn Encounter opens the encounter card: who comes, their Reaction, "
             .. "then FIGHT, TALK or AVOID. Exhaustion: rest (another event), a Fatigue each, or a ration each. A Loss "

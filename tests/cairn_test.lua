@@ -307,7 +307,7 @@ for seed = 1, 150 do
     for i = 1, #d.rooms do assert(reach[i], "unreachable room, seed " .. seed) end
     for _, r in ipairs(d.rooms) do assert(Dg.LETTERS[r.type] and r.t ~= "" and r.b ~= "") end
 end
--- In and out: entering is a new area (an event), moving takes a turn, LEAVE from room 1 only.
+-- In and out: entering is a new area (an event), moving takes a turn; the way out is room 1.
 math.randomseed(5)
 local drun = Run.new("Delve")
 J.attach(drun)
@@ -329,14 +329,41 @@ d.rooms[nextRoom].found, d.rooms[nextRoom].sprung = nil, nil
 local str, dex = drun.party[1].str, drun.party[1].dex
 assert(Dg.move(drun, nextRoom, fixed({ 1, 0, 1, 3, 5 })):find("trap springs") and d.at == nextRoom)
 assert(drun.party[1].str + drun.party[1].dex < str + dex and drun.time.turn == 2)
-assert(select(2, Dg.leave(drun)):find("entrance"))
+local out = Dg.wayOut(d)
+assert(#out == 1 and out[1] == 1 and #Dg.wayOut({ at = 1, rooms = d.rooms, paths = d.paths }) == 0)
 Dg.search(drun, fixed({ 5 }))
 assert(drun.time.turn == 3 and d.rooms[nextRoom].searched)
 Dg.move(drun, 1)
 assert(Dg.leave(drun) and drun.inside == nil and drun.time.mode == "wilds")
 -- The dungeon stays where it is: going back in finds the same rooms.
 Dg.enter(drun)
+drun.encounter = nil
 assert(Dg.current(drun) == d and d.rooms[nextRoom].visited)
+-- LEAVE from deeper in walks back to the entrance, a turn a room, and out;
+-- not while an encounter waits.
+Dg.move(drun, nextRoom, fixed({ 5 }))
+drun.encounter = nil
+d.event = nil
+drun.encounter = { foe = "Goblin", count = 1, reaction = "Wary" }
+assert(select(2, Dg.leave(drun)):find("encounter"))
+drun.encounter = nil
+local turnsIn = drun.time.turn
+local lline = Dg.leave(drun)
+assert(lline:find("Back through room 1 to the entrance %(1 turn%)") and drun.inside == nil)
+assert(drun.time.turn == turnsIn + 1 and d.at == 1)
+-- Every dungeon has a way out from every room the party has been in.
+for seed = 1, 60 do
+    math.randomseed(seed)
+    local dd = Dg.new(nil, "Way out")
+    for _, room in ipairs(dd.rooms) do room.visited = true end
+    for i = 1, #dd.rooms do
+        dd.at = i
+        local route = Dg.wayOut(dd)
+        assert(route and (i == 1 and #route == 0 or route[#route] == 1), "no way out, seed " .. seed)
+    end
+end
+Dg.enter(drun)
+drun.encounter = nil
 local dkinds = {}
 for _, je in ipairs(drun.journal) do dkinds[je.k] = true end
 assert(dkinds.dungeon and dkinds.event)
