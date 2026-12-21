@@ -1,5 +1,7 @@
 -- Writes a busy CrossDeck state for screenshots: twelve rolled dice and an
--- oracle log ending on a long reading. Usage: luajit tests/seed_state.lua OUT
+-- oracle log ending on a long reading. With "cairn" after OUT, the menu shows
+-- the Cairn package, with a party of three, readings, a day on the road, a
+-- region partly walked and a fight. Usage: luajit tests/seed_state.lua OUT [cairn]
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -49,7 +51,47 @@ local function dump(v, ind)
     end
     return table.concat(out) .. ind .. "}"
 end
+local state = { version = 1, dice = d, oracle = o, cards = cards, tarot = tarot, hp = hp, clocks = clocks,
+    turns = turns, map = map }
+if arg[2] == "cairn" then
+    local C = require("crossdeck/cairn/character")
+    local Cb = require("crossdeck/cairn/combat")
+    local B = require("crossdeck/cairn/bestiary")
+    local O = require("crossdeck/cairn/oracle")
+    local R = require("crossdeck/cairn/region")
+    local A = require("crossdeck/cairn/actions")
+    local cairn = require("crossdeck/packages/cairn").state[1].load(nil)
+    math.randomseed(11)
+    for _ = 1, 3 do table.insert(cairn.party, C.generate()) end
+    local hero = cairn.party[1]
+    C.save(hero, "dex")
+    C.addFatigue(hero, 1)
+    cairn.region = R.new()
+    cairn.time.season = 3
+    A.makeCamp(cairn)
+    for _ = 1, 2 do
+        local g = cairn.region
+        for j = 1, #g.points do
+            if j ~= g.at and R.route(g, j) and not g.points[j].visited then
+                A.travel(cairn, j)
+                break
+            end
+        end
+    end
+    O.fate(cairn.oracle)
+    for _, id in ipairs({ "relic", "monster", "dungeon_room", "npc" }) do
+        O.consult(cairn.oracle, id, nil, cairn.time)
+    end
+    local cb = cairn.combat
+    Cb.addFoe(cb, B.find("Goblin"))
+    Cb.addFoe(cb, B.find("Goblin"))
+    Cb.addFoe(cb, B.find("Hobgoblin"))
+    Cb.begin(cb, cairn.party)
+    Cb.nextRound(cb)
+    Cb.pcAttack(cb, hero, Cb.weapons(hero)[1], nil, 1)
+    Cb.foeAttack(cb, 3, 1, cairn.party, cairn.party[2])
+    state.package, state.cairn = "cairn", cairn
+end
 local f = assert(io.open(arg[1], "w"))
-f:write("return " .. dump({ version = 1, dice = d, oracle = o, cards = cards, tarot = tarot, hp = hp, clocks = clocks,
-    turns = turns, map = map }, "") .. "\n")
+f:write("return " .. dump(state, "") .. "\n")
 f:close()

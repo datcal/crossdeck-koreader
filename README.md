@@ -3,7 +3,9 @@
 Tabletop tools for solo roleplaying, from the
 [CrossDeck](https://github.com/dreamwa11/crossdeck) e-reader firmware, as a
 [KOReader](https://koreader.rocks) plugin: so Kobo, Kindle, PocketBook and other
-readers that run KOReader can use them too.
+readers that run KOReader can use them too. A **Cairn** package adds tools
+for [Cairn second edition](https://cairnrpg.com): a character sheet, the
+Warden's oracles, combat, time and a pointcrawl region.
 
 ![All nine tools on a 1072x1448 screen](docs/screenshots.png)
 
@@ -51,6 +53,8 @@ The switch in the middle of the CrossDeck menu's header picks a **package**:
 which tools the menu shows. **Standalone** is the nine tools above, as
 always. **Cairn** is for [Cairn second edition](https://cairnrpg.com) by
 Yochai Gal (CC BY-SA 4.0):
+
+![The Cairn package on a 1072x1448 screen: the menu, Character, Oracle, Combat, Time, Region and Rules](docs/cairn.png)
 
 - **Character**: rolls a character up the Cairn way (a background with its
   name, gear and two tables, STR, DEX and WIL, Hit Protection, traits, a
@@ -113,7 +117,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.1.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.3.0.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:
@@ -133,7 +137,7 @@ Download ZIP, unzip it, and copy the `crossdeck.koplugin` folder from inside.
 
 Then open the top menu, go to the Tools tab (the crossed tools), and pick
 **CrossDeck** at the end of it (on its second page). That opens the CrossDeck
-menu: nine tiles, one per tool, each showing where you are (cards left, the
+menu: a tile per tool, each showing where you are (cards left, the
 last roll, the nearest clock and so on). Tap a tile to open the tool; the back
 key in the bottom corner takes you back to the menu, and from the menu back to
 your book.
@@ -176,10 +180,16 @@ under ABOUT on the CrossDeck menu. The code is MIT.
 
 ## Working on it
 
+A package is a file in `crossdeck.koplugin/crossdeck/packages/`: its title,
+the tools its menu shows (shared ones by id, its own with their screens),
+what it keeps in the settings and how to reset it. `packages.lua` says how
+to add one; `packages/cairn.lua` is a full example.
+
 - `tools/emu.sh start [W H]` runs KOReader's Linux AppImage (unpacked; set
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
-  photographs each tool at six screen sizes from a busy saved state.
+  photographs each tool at six screen sizes from a busy saved state
+  (`SEED=cairn` for the Cairn package's, as in `docs/cairn.png`).
 - `tests/check_oracle.sh /path/to/crossdeck` and `tests/check_story.sh
   /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
   CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
