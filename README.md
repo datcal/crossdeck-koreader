@@ -143,7 +143,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.3.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.4.0.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:
