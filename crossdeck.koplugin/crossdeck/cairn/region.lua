@@ -14,11 +14,14 @@ The party starts at the Heart and has a rough idea of the land: every point
 and every path that is not hidden shows from the start, but what a point is
 only shows once the party has been there. Each point can carry a note.
 
-The region grows as it is explored: exploring can find a new point near
-where the party stands (R.grow), up to R.MAX_POINTS. Once it is full, or
-when the party explores at its edge, they find a way out (R.edge): a point
-on the map's border that leads into a neighbouring region, drawn when they
-first cross. A realm is the list of regions walked so far.
+Every region has a way out on each of its four sides from the start
+(R.ensureEdges): a point on the map's border that leads into the
+neighbouring region that way, drawn when the party first crosses, so the
+party can walk on in any direction. The region also grows as it is
+explored: exploring can find a new point near where the party stands
+(R.grow), up to R.MAX_POINTS; once it is full, or at its edge, exploring
+finds another way out (R.edge). A realm is the list of regions walked so
+far.
 
 The layout helpers (R.scatter, R.connect) also draw dungeons.
 
@@ -168,14 +171,13 @@ function R.new(rng, from)
     g.points[1].visited = true
     g.paths = R.connect(g.points, rng, function(_, _, d, tree) return newPath(rng, d, tree) end, R.MAX_LINKS)
     R.upgrade(g, rng)
-    if from then
-        local e = R.edgeAt(g, rng, from)
-        if e then
-            g.at = e
-            g.points[e].visited = true
-            g.points[1].visited = false
-            return g, e
-        end
+    local e = from and R.edgeAt(g, rng, from)
+    R.ensureEdges(g, rng)
+    if e then
+        g.at = e
+        g.points[e].visited = true
+        g.points[1].visited = false
+        return g, e
     end
     return g
 end
@@ -248,24 +250,59 @@ function R.nearestSide(p)
     return best, d[best]
 end
 
---- Puts a way out on the map's `side`, near where the party is if it can,
--- joined to the map. Returns its index, or nil if there is no room.
-function R.edgeAt(g, rng, side)
+--- Puts a way out on the map's `side`, near point `near` (where the party
+-- is, by default) if it can, joined to the map. Returns its index, or nil
+-- if there is no room.
+function R.edgeAt(g, rng, side, near, gap)
     rng = rng or O.defaultRng
-    local here = g.points[g.at] or { x = 0.5, y = 0.5 }
+    gap = gap or 0.14
+    near = near or g.at
+    local here = g.points[near] or { x = 0.5, y = 0.5 }
     for k = 0, 40 do
         local off = (k == 0) and 0 or ((k % 2 == 1 and 1 or -1) * math.ceil(k / 2) * 0.05)
         local along = math.max(0.08, math.min(0.92, ((side == "north" or side == "south") and here.x or here.y) + off))
         local x, y
         if side == "north" then x, y = along, 0.04 elseif side == "south" then x, y = along, 0.96
         elseif side == "west" then x, y = 0.04, along else x, y = 0.96, along end
-        if R.room(g.points, x, y, 0.14) then
+        if R.room(g.points, x, y, gap) then
             table.insert(g.points, { x = x, y = y, type = "edge", side = side, seen = true,
                                      name = "The way " .. side, kind = "Way out", feature = "Leads out of the region" })
-            if linkNearest(g, #g.points, rng, g.at) then return #g.points end
+            if linkNearest(g, #g.points, rng, near) then return #g.points end
             table.remove(g.points)
         end
     end
+end
+
+--- A way out on every side that has none, each near the point closest to
+-- that side, so the party can go on in any direction. Returns how many
+-- were added.
+function R.ensureEdges(g, rng)
+    local has, added = {}, 0
+    for _, p in ipairs(g.points) do if p.type == "edge" then has[p.side] = true end end
+    for _, side in ipairs(R.SIDES) do
+        if not has[side] then
+            -- Near the point closest to that side, else the next closest.
+            local order = {}
+            for i, p in ipairs(g.points) do
+                if p.type ~= "edge" then
+                    table.insert(order, { i, ({ north = p.y, south = 1 - p.y, west = p.x, east = 1 - p.x })[side] })
+                end
+            end
+            table.sort(order, function(a, b) return a[2] < b[2] end)
+            -- A crowded side lets the way out sit a little closer to its neighbours.
+            local done = false
+            for _, gap in ipairs({ 0.14, 0.09 }) do
+                for _, o in ipairs(order) do
+                    if R.edgeAt(g, rng, side, o[1], gap) then
+                        added, done = added + 1, true
+                        break
+                    end
+                end
+                if done then break end
+            end
+        end
+    end
+    return added
 end
 
 --- A way out from where the party stands, on the nearest side.

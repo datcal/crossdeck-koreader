@@ -253,7 +253,7 @@ function Screen:regionCard(c, x, y, w, h)
     local i = self.selected or g.at
     local p = g.points[i]
     local known = p.visited or p.type == "heart" or p.type == "edge"
-    local kind = p.type == "edge" and ("Way out, " .. p.side)
+    local kind = p.type == "edge" and ("Way out, " .. p.side .. (p.to and "" or ", to a new region"))
         or known and (O.PLACE_NAMES[p.type] .. (p.type == "heart" and (" (" .. O.PLACE_NAMES[p.base]:lower() .. ")") or ""))
         or "Not yet visited"
     local head = kind .. (i == g.at and ", you are here" or "") .. "  \u{00B7}  tap for a note"
@@ -272,6 +272,14 @@ function Screen:regionCard(c, x, y, w, h)
             table.insert(lines, R.pathLine(path) .. ". " .. path.feature .. "."
                 .. (path.kind == "conditional" and (" Conditional: " .. path.condition:lower() .. ".") or "")
                 .. (R.LOST[path.route] > 0 and (" Lost on " .. R.LOST[path.route] .. "-in-6.") or ""))
+        elseif p.type == "edge" then
+            -- A way out is reached from the place its path starts at.
+            local from
+            for _, q in ipairs(g.paths) do
+                if R.known(q) and (q.a == i or q.b == i) then from = g.points[q.a == i and q.b or q.a] end
+            end
+            table.insert(lines, "Into the next region, " .. p.side .. "."
+                .. (from and (" Go to " .. (from.visited and from.name or "the place next to it") .. " first, then TRAVEL.") or ""))
         else
             table.insert(lines, "No known path from where you are.")
         end

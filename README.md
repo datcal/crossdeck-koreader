@@ -116,10 +116,14 @@ deletes them.
   there. Each point takes a note. The Wilderness Actions take a watch each
   and move the Time tool on: TRAVEL (the weather and getting lost can make
   it longer; catastrophic weather stops it), EXPLORE, SUPPLY (forage for
-  rations) and CAMP. The region **grows** as you explore: on the Die of
-  Fate's 4 or more, EXPLORE finds the hidden paths from here and a new place
-  nearby (up to 16); when the region is full, or you are at its edge, it
-  finds a way out (») into the next region, drawn when you first cross.
+  rations) and CAMP. Every region has a **way out (») on each of its four
+  sides** from the start: go to the place next to one and TRAVEL there, and
+  the party crosses into the next region that way (drawn the first time,
+  with a way back and its own ways out on the other sides), so you can walk
+  on in any direction. The region also **grows** as you explore: on the Die
+  of Fate's 4 or more, EXPLORE finds the hidden paths from here and a new
+  place nearby (up to 16); when the region is full, or you are at its edge,
+  it finds another way out.
 - **Dungeons**: at a dungeon point, ENTER goes in. The dungeon is built by
   Cairn's Dungeon Seeds (its history, then 6-20 Monster, Lore, Special and
   Trap rooms joined by standard, hidden and conditional ways) and played by
@@ -205,7 +209,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.6.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.6.1.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:

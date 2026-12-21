@@ -160,7 +160,11 @@ end
 for seed = 1, 200 do
     math.randomseed(seed)
     local g = R.new()
-    assert(R.valid(g) and #g.points >= 4 and #g.points <= 9, "points: " .. #g.points)
+    assert(R.valid(g) and R.count(g) >= 4 and R.count(g) <= 9, "points: " .. R.count(g))
+    -- A way out on every side from the start, so the party can go on in any direction.
+    local sides = {}
+    for _, q in ipairs(g.points) do if q.type == "edge" then sides[q.side] = true end end
+    assert(sides.north and sides.east and sides.south and sides.west, "a side without a way out, seed " .. seed)
     assert(g.points[1].type == "heart" and g.points[1].visited and g.at == 1)
     for i, p in ipairs(g.paths) do
         assert(R.watches(p) >= 1 and R.watches(p) <= 7)
@@ -224,6 +228,61 @@ assert(ep.x < 0.05 or ep.x > 0.95 or ep.y < 0.05 or ep.y > 0.95, "on the map's e
 local linked = false
 for _, q in ipairs(g.paths) do if q.a == e or q.b == e then linked = true end end
 assert(linked and R.valid(g))
+
+-- Walking one way, region after region: every region has a way out on each
+-- side, and each leads into a new region that way, with a way back.
+do
+    local A = require("crossdeck/cairn/actions")
+    math.randomseed(33)
+    local wrun = Run.new("Walk")
+    J.attach(wrun)
+    wrun.party = { C.generate(fixed({ 4 })) }
+    A.newRegion(wrun)
+    for step = 1, 4 do
+        local wg = Run.region(wrun)
+        local wayEast
+        for i, q in ipairs(wg.points) do
+            if q.type == "edge" and q.side == "east" and not q.to then wayEast = i end
+        end
+        assert(wayEast, "no way east in region " .. step)
+        -- Stand where its path starts, and go.
+        for _, q in ipairs(wg.paths) do
+            if q.a == wayEast or q.b == wayEast then
+                wg.at = q.a == wayEast and q.b or q.a
+                q.kind = "standard"
+            end
+        end
+        wrun.time.weather = "Fair"
+        assert(A.travel(wrun, wayEast, fixed({ 5 })))
+        wrun.encounter = nil
+        local ng = Run.region(wrun)
+        assert(wrun.at == step + 1 and #wrun.realm == step + 1 and ng ~= wg)
+        local here = ng.points[ng.at]
+        assert(here.type == "edge" and here.side == "west" and here.to.region == step)
+        local sides = {}
+        for _, q in ipairs(ng.points) do if q.type == "edge" then sides[q.side] = true end end
+        assert(sides.north and sides.east and sides.south)
+    end
+end
+-- A region saved before 0.6.1, with no ways out, gets one on every side when loaded.
+do
+    math.randomseed(34)
+    local old = R.new()
+    for i = #old.points, 1, -1 do
+        if old.points[i].type == "edge" then
+            table.remove(old.points, i)
+            for k = #old.paths, 1, -1 do
+                local q = old.paths[k]
+                if q.a == i or q.b == i then table.remove(old.paths, k) end
+            end
+        end
+    end
+    assert(R.valid(old))
+    local loaded = Run.load({ name = "Old", realm = { old }, at = 1 })
+    local n = 0
+    for _, q in ipairs(loaded.realm[1].points) do if q.type == "edge" then n = n + 1 end end
+    assert(n == 4 and R.valid(loaded.realm[1]))
+end
 
 -- Uses: a ration at a time; the last one goes.
 local camper = C.generate(fixed({ 4 }))

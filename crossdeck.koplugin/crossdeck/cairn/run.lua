@@ -63,6 +63,11 @@ function Run.load(v)
         if R().valid(g) then table.insert(realm, R().upgrade(g)) end
     end
     v.realm = realm
+    -- Regions from before 0.6.1 get a way out on every side (a joined
+    -- Kindle leaves that to the main, whose regions it follows).
+    if not (v.shared and v.shared.role == "guest") then
+        for _, g in ipairs(realm) do R().ensureEdges(g) end
+    end
     if type(v.at) ~= "number" or not realm[v.at] then v.at = #realm > 0 and 1 or 0 end
     if v.inside ~= nil and not require("crossdeck/cairn/dungeon").validInside(v) then v.inside = nil end
     return v

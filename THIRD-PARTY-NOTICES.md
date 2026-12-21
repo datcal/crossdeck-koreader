@@ -42,7 +42,8 @@ under the same licence, CC BY-SA 4.0. The code that uses them is MIT. The
 Region map follows its Setting Seeds and Wilderness Exploration, dungeons
 its Dungeon Seeds and Dungeon Exploration, and Combat its Core Rules. These
 choices are the plugin's: weather's toll is taken in watches (Cairn also
-allows Fatigue instead); exploring finds hidden paths, and a new place or a
+allows Fatigue instead); every region has a way out on each of its four sides
+into the region beyond; exploring finds hidden paths, and a new place or a
 way into the next region, on the Die of Fate's 4 or more; a region holds
 up to 16 places; a group of foes saves its morale once, on its best WIL; a
 sprung trap deals d6 to STR or DEX; resting in a dungeon calls for an event
