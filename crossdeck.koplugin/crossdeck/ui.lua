@@ -390,6 +390,33 @@ function Canvas:triangleDown(x, y, w, h, color)
     end
 end
 
+--- A straight line `width` units thick, from (x1, y1) to (x2, y2), stamped
+-- in small squares; `dash` = { on, off } in units draws it dashed.
+function Canvas:line(x1, y1, x2, y2, width, color, dash)
+    local X1, Y1 = self.dimen.x + self:px(x1), self.dimen.y + self:px(y1)
+    local X2, Y2 = self.dimen.x + self:px(x2), self.dimen.y + self:px(y2)
+    local t = math.max(1, self:px(width))
+    local len = math.sqrt((X2 - X1) ^ 2 + (Y2 - Y1) ^ 2)
+    local steps = math.max(1, math.floor(len))
+    local on, period = dash and self:px(dash[1]), dash and self:px(dash[1] + dash[2])
+    for i = 0, steps do
+        if not dash or (i % period) < on then
+            local x = X1 + (X2 - X1) * i / steps
+            local y = Y1 + (Y2 - Y1) * i / steps
+            self.bb:paintRect(math.floor(x - t / 2 + 0.5), math.floor(y - t / 2 + 0.5), t, t, color)
+        end
+    end
+end
+
+--- A filled circle, `r` units across from its centre.
+function Canvas:disc(cx, cy, r, color)
+    local X, Y, R = self.dimen.x + self:px(cx), self.dimen.y + self:px(cy), self:px(r)
+    for y = -R, R do
+        local w = math.floor(math.sqrt(R * R - y * y) + 0.5)
+        self.bb:paintRect(X - w, Y + y, 2 * w + 1, 1, color)
+    end
+end
+
 --- A clock: a circle of slices, clockwise from twelve, the filled ones solid
 -- black, each slice edge a spoke. Drawn a row of runs at a time, in pixels.
 function Canvas:clockFace(cx, cy, radius, slices, filled)

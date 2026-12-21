@@ -5,7 +5,7 @@ set -e
 OUT=${1:-/tmp/shots}; shift || true
 TOOLS=${*:-dice oracle}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-KOREADER=${KOREADER:-/tmp/ko/squashfs-root/usr/lib/koreader}
+KOREADER=${KOREADER:-$HOME/.local/share/crossdeck-ko/squashfs-root/usr/lib/koreader}
 mkdir -p "$OUT"
 for size in ${SIZES:-600x800 758x1024 1072x1448 1264x1680 1448x1072 1080x2160}; do
     W=${size%x*}; H=${size#*x}

@@ -7,10 +7,15 @@ A tool opened from the menu goes back to it when closed; one opened straight
 from a gesture goes back to the book. Tapping a tool's title lists the
 others, to go straight from one to the next.
 
+The menu shows one package of tools at a time: Standalone (CrossDeck's
+own nine) or a game's, such as Cairn; the switch at the top of the menu
+changes it. See crossdeck/packages.lua to add one.
+
 @module koplugin.CrossDeck
 --]]--
 
 local Dispatcher = require("dispatcher")
+local Packages = require("crossdeck/packages")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
@@ -20,18 +25,8 @@ local CrossDeck = WidgetContainer:extend{
     is_doc_only = false,
 }
 
--- The tools, in CrossDeck's order. More join as they are ported.
-local TOOLS = {
-    { id = "cards", title = _("Cards"), module = "crossdeck/cardsscreen", field = "Cards", event = "CrossDeckCards" },
-    { id = "tarot", title = _("Tarot"), module = "crossdeck/cardsscreen", field = "Tarot", event = "CrossDeckTarot" },
-    { id = "dice", title = _("Dice"), module = "crossdeck/dicescreen", event = "CrossDeckDice" },
-    { id = "oracle", title = _("Oracle"), module = "crossdeck/oraclescreen", event = "CrossDeckOracle" },
-    { id = "hp", title = _("Hit Points"), module = "crossdeck/hpscreen", event = "CrossDeckHitPoints" },
-    { id = "clocks", title = _("Clocks"), module = "crossdeck/clocksscreen", event = "CrossDeckClocks" },
-    { id = "prompts", title = _("Prompts"), module = "crossdeck/promptsscreen", event = "CrossDeckPrompts" },
-    { id = "turns", title = _("Turns"), module = "crossdeck/turnsscreen", event = "CrossDeckTurns" },
-    { id = "map", title = _("Map Crawl"), module = "crossdeck/mapscreen", event = "CrossDeckMapCrawl" },
-}
+-- Every tool of every package, for the gestures.
+local TOOLS = Packages.allTools()
 
 -- The menu and each tool as a gesture action: Gesture manager > General >
 -- "CrossDeck: menu", "CrossDeck: Dice"...
@@ -46,7 +41,9 @@ function CrossDeck:onDispatcherRegisterActions()
         Dispatcher:registerAction("crossdeck_" .. tool.id, {
             category = "none",
             event = tool.event,
-            title = _("CrossDeck") .. ": " .. tool.title,
+            -- A package's own tool says whose: "CrossDeck: Cairn Character".
+            title = _("CrossDeck") .. ": " .. (tool.package and (Packages.get(tool.package).title .. " ") or "")
+                .. tool.title,
             general = true,
         })
     end
@@ -72,9 +69,39 @@ function CrossDeck:init()
 end
 
 function CrossDeck:tool(id)
-    for __, t in ipairs(TOOLS) do
-        if t.id == id then return t end
+    return Packages.tool(id)
+end
+
+--- The package the menu shows.
+function CrossDeck:package()
+    return Packages.get(self:state().package)
+end
+
+--- The list of packages; picking one shows its tools on the menu.
+function CrossDeck:choosePackage()
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local dialog
+    local current = self:package()
+    local buttons = {}
+    for __, p in ipairs(Packages.LIST) do
+        table.insert(buttons, { {
+            text = (p.id == current.id and "\u{2713} " or "") .. p.title .. (p.about and ("  \u{2014}  " .. p.about) or ""),
+            align = "left",
+            callback = function()
+                UIManager:close(dialog)
+                self:state().package = p.id
+                self:save()
+                if self.home and UIManager:isWidgetShown(self.home) then
+                    self.home.tools = Packages.toolsOf(p)
+                    self.home.package = p
+                    self.home.resetPackage = p.reset and function() self:resetPackage() end
+                    self.home:refresh(true)
+                end
+            end,
+        } })
     end
+    dialog = ButtonDialog:new{ title = _("Package"), buttons = buttons }
+    UIManager:show(dialog)
 end
 
 function CrossDeck:state()
@@ -97,8 +124,32 @@ function CrossDeck:showAbout()
     local TextViewer = require("ui/widget/textviewer")
     UIManager:show(TextViewer:new{
         title = _("CrossDeck"),
-        text = require("crossdeck/credits"),
+        text = self:credits(),
     })
+end
+
+--- The menu's RESET: once confirmed, the package's state starts afresh.
+function CrossDeck:resetPackage()
+    local p = self:package()
+    local ConfirmBox = require("ui/widget/confirmbox")
+    UIManager:show(ConfirmBox:new{
+        text = _("Reset") .. " " .. p.title .. "?\n\n" .. (p.resetText or _("Everything its tools keep starts afresh.")),
+        ok_text = _("Reset"),
+        ok_callback = function()
+            p.reset(self:state())
+            self:save()
+            if self.home and UIManager:isWidgetShown(self.home) then self.home:refresh(true) end
+        end,
+    })
+end
+
+--- CrossDeck's credits, then each package's.
+function CrossDeck:credits()
+    local parts = { require("crossdeck/credits") }
+    for __, p in ipairs(Packages.LIST) do
+        if p.credits then table.insert(parts, p.credits) end
+    end
+    return table.concat(parts, "\n")
 end
 
 --- The CrossDeck menu, unless it is already open under whatever is showing.
@@ -108,10 +159,14 @@ function CrossDeck:openMenu()
         return self.home
     end
     local Home = require("crossdeck/homescreen")
+    local package = self:package()
     self.home = Home:new{
         state = self:state(),
         save = function() self:save() end,
-        tools = TOOLS,
+        tools = Packages.toolsOf(package),
+        package = package,
+        choosePackage = function() self:choosePackage() end,
+        resetPackage = package.reset and function() self:resetPackage() end,
         openTool = function(id) self:open(self:tool(id), self.home) end,
         showAbout = function() self:showAbout() end,
     }
@@ -158,7 +213,7 @@ function CrossDeck:showSwitcher(from)
         end
     end
     local buttons = { { { text = _("CrossDeck menu"), callback = function() go("menu") end } } }
-    for __, tool in ipairs(TOOLS) do
+    for __, tool in ipairs(Packages.toolsOf(self:package())) do
         table.insert(buttons, { {
             text = tool.title,
             enabled = tool.id ~= from.toolId,

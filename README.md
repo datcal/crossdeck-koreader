@@ -45,6 +45,57 @@ The rules and tables are CrossDeck's, word for word: the tests in `tests/`
 build CrossDeck's own C++ and check that the Oracle, Turns, Map Crawl and
 Prompts give exactly the same results.
 
+### Packages: Standalone and Cairn
+
+The switch in the middle of the CrossDeck menu's header picks a **package**:
+which tools the menu shows. **Standalone** is the nine tools above, as
+always. **Cairn** is for [Cairn second edition](https://cairnrpg.com) by
+Yochai Gal (CC BY-SA 4.0):
+
+- **Character**: rolls a character up the Cairn way (a background with its
+  name, gear and two tables, STR, DEX and WIL, Hit Protection, traits, a
+  bond, an omen) and keeps it: tap STR, DEX or WIL to save (d20, equal or
+  under), HP to rest; - and + change them, the "of" line their maximum (and
+  whether the character is deprived). The ten inventory slots hold items
+  (bulky ones take two) and Fatigue; tap one to change it, or to use one of
+  its uses ("Rations (3 uses)": the last use drops it). Up to four
+  characters; the header's switch goes from one to the next. STORY shows the
+  traits, bond, omen and the background's results.
+- **Oracle**: the Die of Fate (4+ favours the PCs) and Reactions, then every
+  table of the Warden's Guide by category: events, weather, NPCs, monsters
+  (the bestiary, or one made with Creating Monsters), dungeons, forests,
+  regions, factions and treasure (relics, spellbooks). Only Cairn's own
+  text; a log keeps the last readings.
+- **Rules**: the Player's Guide's rules, a section at a time.
+- **Combat**: the party joins as it is; ADD FOE brings foes from the
+  bestiary (by group) or made up. START has each PC save on DEX to act in
+  the first round. Tap a PC to attack (the weapon's die from its item, or
+  enhanced d12, impaired d4), tap a foe to have it attack: damage less
+  Armor comes off HP, then STR with a STR save against Critical Damage; a
+  PC taken to exactly 0 HP gets the Scar for it; foes check morale on WIL at
+  their first casualty and when half are down.
+- **Time**: in the wilds, days of three watches with the season's weather
+  and an event each watch, and MAKE CAMP (each eats a ration and rests); in
+  a dungeon, turns and dungeon events.
+- **Region**: a pointcrawl drawn the way Cairn's Setting Seeds do (a Heart
+  and 3-8 points of interest; roads, trails and wilderness paths through
+  Cairn's terrain, some hidden or conditional, each so many watches), with
+  the region's name, people and faction under INFO. Every point and known
+  path shows from the start; what a point is shows once you have been
+  there. Each point takes a note. The Wilderness Actions take a watch each
+  and move the Time tool on: TRAVEL (the weather and getting lost can make
+  it longer; catastrophic weather stops it), EXPLORE (a location or feature,
+  and maybe hidden paths), SUPPLY (forage for rations) and MAKE CAMP.
+- And the shared **Dice**.
+
+RESET, at the top right of the menu, starts the shown package's tools
+afresh once you confirm it (Standalone keeps your prompt decks; Cairn's
+reset leaves the shared Dice alone).
+
+What each package keeps is saved separately, so switching back and forth
+loses nothing. Another game can be added as a package: see
+`crossdeck/packages.lua`.
+
 ### Prompts decks
 
 A deck is a plain .txt file in a folder called `prompts` in KOReader's home
@@ -106,10 +157,19 @@ Menu closes a tool (back to the CrossDeck menu if you came from there), and so d
 a few buttons, Left also closes it once there is nothing further left. On a
 touch screen the ring stays hidden until an arrow key is pressed.
 
+## Try it on your computer
+
+No e-reader needed: `tools/play.sh` runs KOReader's Linux desktop build in a
+window with the plugin installed (the first run downloads KOReader, about
+40 MB, into `~/.local/share/crossdeck-ko`). Click to tap, drag to swipe, Esc
+to go back. `tools/play.sh 1072 1448` makes the window a Kobo Clara's size;
+`CROSSDECK_OPEN=cairn_character tools/play.sh` opens a tool straight away.
+
 ## Credits
 
 Ironsworn's oracle tables by Shawn Tomkin (CC BY 4.0); the One Page Solo Engine
-by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0); the
+by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0); Cairn second edition
+by Yochai Gal (CC BY-SA 4.0); the
 tarot by Pamela Colman Smith (public domain); suits and the joker from
 game-icons.net (CC BY 3.0); Map Crawl's marks and the menu's icons from Lucide (ISC). Full credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
 under ABOUT on the CrossDeck menu. The code is MIT.
@@ -124,6 +184,9 @@ under ABOUT on the CrossDeck menu. The code is MIT.
   /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
   CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
   tests/tools_test.lua` check the rest.
+- `luajit tests/cairn_test.lua` checks the packages and the Cairn tools;
+  `tools/gen_cairn.py /path/to/cairn` makes the Cairn package's tables and
+  rules from a checkout of github.com/yochaigal/cairn.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
   `oracle_tables.lua`, and `tools/gen_art.py` makes the card art from
   CrossDeck's; run them again when CrossDeck's change.

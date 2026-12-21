@@ -59,7 +59,23 @@ function Store.open()
         oracle = Oracle.new()
     end
     state.oracle = oracle
+    -- The package the menu shows, and the parts each package keeps.
+    local package = settings:readSetting("package")
+    state.package = type(package) == "string" and package or nil
+    for _, part in ipairs(require("crossdeck/packages").stateParts()) do
+        state[part.key] = part.load(settings:readSetting(part.key))
+    end
     return settings, state
+end
+
+--- Starts the nine shared tools afresh (the Standalone package's RESET).
+function Store.resetCore(state)
+    state.cards, state.tarot = Cards.newPlaying(), Cards.newTarot()
+    state.dice, state.oracle, state.hp = Dice.new(), Oracle.new(), HP.new()
+    state.clocks, state.turns, state.map = Clocks.new(), Turns.new(), Map.new(0)
+    -- Where each prompt deck was is forgotten; the decks themselves stay.
+    state.prompts = Prompts.new()
+    state.lastTool = nil
 end
 
 function Store.save(settings, state)
@@ -74,6 +90,10 @@ function Store.save(settings, state)
     settings:saveSetting("map", state.map)
     settings:saveSetting("prompts", state.prompts)
     settings:saveSetting("oracle", state.oracle)
+    settings:saveSetting("package", state.package)
+    for _, part in ipairs(require("crossdeck/packages").stateParts()) do
+        settings:saveSetting(part.key, state[part.key])
+    end
     settings:flush()
 end
 

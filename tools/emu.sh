@@ -10,9 +10,10 @@
 # with few keys, where Left at the edge closes a tool.
 # PLUGIN=/path/to/crossdeck.koplugin runs another copy, e.g. one made with
 # git archive, to test what is in the repository rather than what is on disk.
-# KOREADER points at the unpacked AppImage's usr/lib/koreader.
+# KOREADER points at the unpacked AppImage's usr/lib/koreader (tools/play.sh
+# downloads one, and lets it start as the desktop build on any Linux).
 set -e
-KOREADER=${KOREADER:-/tmp/ko/squashfs-root/usr/lib/koreader}
+KOREADER=${KOREADER:-$HOME/.local/share/crossdeck-ko/squashfs-root/usr/lib/koreader}
 EMU_HOME=${EMU_HOME:-/tmp/kohome}
 DISPLAY_NUM=${DISPLAY_NUM:-:99}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +26,7 @@ start)
     echo $! > /tmp/emu-xvfb.pid
     sleep 1
     cd "$KOREADER"
-    CROSSDECK_OPEN="$CROSSDECK_OPEN" HOME="$EMU_HOME" KO_MULTIUSER=1 DISPLAY="$DISPLAY_NUM" SDL_VIDEODRIVER=x11 \
+    CROSSDECK_DESKTOP=1 CROSSDECK_OPEN="$CROSSDECK_OPEN" HOME="$EMU_HOME" KO_MULTIUSER=1 DISPLAY="$DISPLAY_NUM" SDL_VIDEODRIVER=x11 \
         EMULATE_READER_W="$W" EMULATE_READER_H="$H" EMULATE_READER_DPI=300 \
         ./reader.lua "${BOOK:-$EMU_HOME/books}" > /tmp/koreader.log 2>&1 &
     echo $! > /tmp/emu-ko.pid

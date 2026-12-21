@@ -1,8 +1,13 @@
 --[[--
-The CrossDeck menu: the nine tools as tiles, three by three, each with a
-small picture, its name and a line on where it stands (cards left, the last
+The CrossDeck menu: the package's tools as tiles, three to a row, each with
+a small picture, its name and a line on where it stands (cards left, the last
 roll, the last answer, hit points, whose turn). A tool opened from here comes
-back here when it closes.
+back here when it closes. The switch in the middle of the header picks the
+package (Standalone, Cairn...); RESET at the top right starts that package's
+tools afresh, once confirmed.
+
+A package's own tool brings its own line and picture (status and picture in
+its tool table); the shared tools' are below.
 --]]--
 
 local Art = require("crossdeck/cardart")
@@ -93,10 +98,36 @@ local function picture(c, id, s, x, y, size)
     end
 end
 
+-- The header: CROSSDECK at the left, the package switch in the middle.
+local function header(self, c)
+    local W = c.W
+    c:fill(0, 0, W, UI.HEADER_H, UI.BLACK)
+    local label = self.package and self.package.title:upper() or "STANDALONE"
+    local lw = c:textWidth(label, UI.BUTTON)
+    local gw = lw + 24 + 22
+    local gx = (W - gw) / 2
+    local room = gx - UI.MARGIN - 10
+    -- RESET, at the top right: the package's tools start afresh.
+    if self.resetPackage then
+        local rw = c:textWidth("RESET", UI.TILE) + 24
+        local rx = W - UI.MARGIN - rw
+        c:stroke(rx, 22, rw, 32, 2, UI.WHITE, 8)
+        c:text(rx, 22, rw, 32, "RESET", UI.TILE, { color = UI.WHITE })
+        c:hot(rx - 8, 10, rw + 16, 56, function() self.resetPackage() end)
+    end
+    c:text(UI.MARGIN, 8, room, UI.HEADER_H - 16, "CROSSDECK", c:fit("CROSSDECK", room, { UI.DISPLAY, UI.UI, UI.BUTTON }),
+        { align = "left", color = UI.WHITE })
+    if not self.choosePackage then return end
+    c:fill(gx, 16, gw, 44, UI.WHITE, 10)
+    c:text(gx + 12, 16, lw, 44, label, UI.BUTTON, { align = "left" })
+    c:triangleDown(gx + 12 + lw + 8, 35, 14, 8, UI.BLACK)
+    c:hot(gx - 8, 6, gw + 16, 64, function() self.choosePackage() end)
+end
+
 function HomeScreen:draw(c)
     local m, W = UI.MARGIN, c.W
     local s = self.state
-    UI.header(c, "CROSSDECK")
+    header(self, c)
     local barY = c.H - UI.BAR_H - 12
     local top, gap = 88, 10
     local cols = 3
@@ -104,17 +135,24 @@ function HomeScreen:draw(c)
     local tw = (W - 2 * m - (cols - 1) * gap) / cols
     local th = (barY - 12 - top - (rows - 1) * gap) / rows
     for i, tool in ipairs(self.tools) do
-        local x = m + ((i - 1) % cols) * (tw + gap)
-        local y = top + math.floor((i - 1) / cols) * (th + gap)
+        local row = math.floor((i - 1) / cols)
+        -- A last row that is not full sits in the middle.
+        local inRow = math.min(cols, #self.tools - row * cols)
+        local x = m + ((i - 1) % cols) * (tw + gap) + (cols - inRow) * (tw + gap) / 2
+        local y = top + row * (th + gap)
         c:fill(x, y, tw, th, UI.WHITE, 14)
         c:stroke(x, y, tw, th, 2, UI.BLACK, 14)
         -- The picture takes what the name and the line leave.
         local textH = 30 + 22 + 10
         local size = math.min(tw - 20, th - textH - 14)
-        picture(c, tool.id, s, x + (tw - size) / 2, y + 8, size)
+        if tool.picture then
+            tool.picture(c, s, x + (tw - size) / 2, y + 8, size)
+        else
+            picture(c, tool.id, s, x + (tw - size) / 2, y + 8, size)
+        end
         local name = tool.title:upper()
         c:text(x + 4, y + th - textH, tw - 8, 30, name, c:fit(name, tw - 12, { UI.UI, UI.BUTTON, UI.TILE }))
-        local line = status(tool.id, s)
+        local line = tool.status and tool.status(s) or status(tool.id, s)
         c:text(x + 6, y + th - 32, tw - 12, 22, line, c:fit(line, tw - 12, { UI.TILE, 11.5 }, true), { regular = true })
         c:hot(x, y, tw, th, function() self.openTool(tool.id) end)
         if tool.id == s.lastTool then c.defaultFocus = { x = x, y = y } end
