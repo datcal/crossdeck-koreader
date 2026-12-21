@@ -537,6 +537,11 @@ assert(Dg.lastEvent(erun, ed) == nil and Dg.eventText(erun, ed) == nil)
 
 -- Spellbooks: named from the background's text, found among all 316 spells, cast for a Fatigue.
 assert(#D.moreSpells == 216 and C.spell("adaptive skin").name == "Adaptive Skin" and C.spell("Read Mind"))
+-- The Oracle rolls them too, numbered as the site's d666 table: 111 is the first, 666 the last.
+local first = O.roll("spell_more", fixed({ 0 }))
+local lastSp = O.roll("spell_more", fixed({ 215 }))
+assert(first.t == "Adaptive Skin" and first.m:find("d666: 111$") and lastSp.t == "Word of Pain" and lastSp.m:find("d666: 666$"))
+assert(O.roll("spell_more", fixed({ 6 })).m:find("d666: 121$"))
 local mage = C.generate(fixed({ 4 }))
 mage.items = { { t = "Spellbook: Read Mind" }, { t = "Scroll: Arcane Eye", p = true } }
 mage.fatigue = 0

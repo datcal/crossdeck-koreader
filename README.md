@@ -79,7 +79,7 @@ deletes them.
 - **Oracle**: the Die of Fate (4+ favours the PCs) and Reactions, then every
   table of the Warden's Guide by category: events, weather, NPCs, monsters
   (the bestiary, or one made with Creating Monsters), dungeons, forests,
-  regions, factions and treasure (relics, spellbooks). Only Cairn's own
+  regions, factions and treasure (relics, spellbooks from the Warden's Guide's d100 or More Spellbooks' d666). Only Cairn's own
   text; a log keeps the last readings.
 - **Rules**: the Player's Guide's rules, a section at a time.
 - **Combat**: the party joins as it is; ADD FOE brings foes from the

@@ -245,6 +245,11 @@ O.CATEGORIES = {
             local i = rng(#D.spells) + 1
             return { t = D.spells[i].name, b = D.spells[i].t, m = "Spellbook, d100: " .. i }
         end },
+        { "spell_more", "Spellbook (More Spellbooks, d666)", function(rng)
+            local i = rng(#D.moreSpells) + 1
+            local n = (math.floor((i - 1) / 36) + 1) * 100 + (math.floor((i - 1) / 6) % 6 + 1) * 10 + (i - 1) % 6 + 1
+            return { t = D.moreSpells[i].name, b = D.moreSpells[i].t, m = "More Spellbooks, d666: " .. n }
+        end },
     } },
 }
 
