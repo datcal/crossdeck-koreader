@@ -33,16 +33,22 @@ github.com/yochaigal/cairn), licensed
 package's backgrounds, traits, bonds, omens, scars, reactions, events,
 weather, NPC, naming and setting-seed tables, the Warden's Guide's die
 tables (dungeons, forests, regions, factions, monsters), the bestiary,
-spellbooks, relics and rules are taken from its text by `tools/gen_cairn.py`
+spellbooks, relics and rules are taken from its text, and the 216 spells of
+the site's More Spellbooks (cairnrpg.com/resources/more-spellbooks, in the
+same repository, also CC BY-SA 4.0) from that page, by `tools/gen_cairn.py`
 into `crossdeck.koplugin/crossdeck/cairn/data.lua` and `rules.lua`
 (reformatted to plain text to fit the screen); those two files are shared
 under the same licence, CC BY-SA 4.0. The code that uses them is MIT. The
-Region map follows its Setting Seeds and Wilderness Exploration, and Combat
-its Core Rules. These choices are the plugin's: weather's toll is taken in
-watches (Cairn also allows Fatigue instead); exploring finds hidden paths on
-the Die of Fate's 4 or more; a group of foes saves its morale once, on its
-best WIL.
-The Cairn menu's character and cairn icons were drawn for the plugin (MIT).
+Region map follows its Setting Seeds and Wilderness Exploration, dungeons
+its Dungeon Seeds and Dungeon Exploration, and Combat its Core Rules. These
+choices are the plugin's: weather's toll is taken in watches (Cairn also
+allows Fatigue instead); exploring finds hidden paths, and a new place or a
+way into the next region, on the Die of Fate's 4 or more; a region holds
+up to 16 places; a group of foes saves its morale once, on its best WIL; a
+sprung trap deals d6 to STR or DEX; resting in a dungeon calls for an event
+and an encounter cuts it short; the list of what can block a conditional
+dungeon way.
+The Cairn menu's character, cairn and journal icons were drawn for the plugin (MIT).
 
 **Art** (`crossdeck.koplugin/icons/` and `crossdeck.koplugin/art/`, made from
 CrossDeck's `src/apps_local/tabletop/art/` by `tools/gen_art.py`):

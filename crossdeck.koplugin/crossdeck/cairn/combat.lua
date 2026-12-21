@@ -42,6 +42,9 @@ function Cb.valid(cb)
 end
 
 local function log(cb, line)
+    -- A fight of the run in play goes in its journal too.
+    local J = require("crossdeck/cairn/journal")
+    if J.run and J.run.combat == cb then J.add(line, "combat") end
     table.insert(cb.log, line)
     while #cb.log > Cb.LOG do table.remove(cb.log, 1) end
     return line

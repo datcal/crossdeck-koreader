@@ -254,6 +254,9 @@ for _, cat in ipairs(O.CATEGORIES) do
 end
 
 local function reading(o, r)
+    -- Readings asked of the run's own oracle go in its journal.
+    local J = require("crossdeck/cairn/journal")
+    if J.run and J.run.oracle == o then J.add(r.t .. (r.b and r.b ~= "" and (": " .. r.b) or ""), "oracle") end
     table.insert(o.log, r)
     while #o.log > O.LOG do table.remove(o.log, 1) end
     return r

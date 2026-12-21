@@ -4,14 +4,16 @@ Tabletop tools for solo roleplaying, from the
 [CrossDeck](https://github.com/dreamwa11/crossdeck) e-reader firmware, as a
 [KOReader](https://koreader.rocks) plugin: so Kobo, Kindle, PocketBook and other
 readers that run KOReader can use them too. A **Cairn** package adds tools
-for [Cairn second edition](https://cairnrpg.com): a character sheet, the
-Warden's oracles, combat, time and a pointcrawl region.
+for [Cairn second edition](https://cairnrpg.com): saved runs with a journal,
+character sheets (rolled or made your own) with spells, the Warden's
+oracles, combat, time, and pointcrawl regions that grow, with dungeons to
+go into.
 
 ![All nine tools on a 1072x1448 screen](docs/screenshots.png)
 
-**Status: early, and not yet tried on a real e-reader.** It is tested in
-KOReader's own desktop build (2026.07.1) at several screen sizes; if you try it
-on a device, an issue saying how it went helps a lot.
+**Status: early.** It is tested in KOReader's own desktop build (2026.07.1) at
+several screen sizes, and has been tried on a Kindle; if you try it on another
+device, an issue saying how it went helps a lot.
 
 ## The tools
 
@@ -52,19 +54,28 @@ Prompts give exactly the same results.
 The switch in the middle of the CrossDeck menu's header picks a **package**:
 which tools the menu shows. **Standalone** is the nine tools above, as
 always. **Cairn** is for [Cairn second edition](https://cairnrpg.com) by
-Yochai Gal (CC BY-SA 4.0):
+Yochai Gal (CC BY-SA 4.0), with the 316 spells of its Warden's Guide and
+the site's More Spellbooks:
 
-![The Cairn package on a 1072x1448 screen: the menu, Character, Oracle, Combat, Time, Region and Rules](docs/cairn.png)
+![The Cairn package on a 1072x1448 screen: the menu, Character, Journal, Oracle, Combat, Time, Region and a dungeon](docs/cairn.png)
 
-- **Character**: rolls a character up the Cairn way (a background with its
-  name, gear and two tables, STR, DEX and WIL, Hit Protection, traits, a
-  bond, an omen) and keeps it: tap STR, DEX or WIL to save (d20, equal or
-  under), HP to rest; - and + change them, the "of" line their maximum (and
-  whether the character is deprived). The ten inventory slots hold items
-  (bulky ones take two) and Fatigue; tap one to change it, or to use one of
-  its uses ("Rations (3 uses)": the last use drops it). Up to four
-  characters; the header's switch goes from one to the next. STORY shows the
-  traits, bond, omen and the background's results.
+Cairn games are kept as **runs**: each run has its own party, regions and
+dungeons, time, fight, oracle readings and journal, so you can stop one
+and play another. The Journal's RUNS switch starts, picks, renames and
+deletes them.
+
+- **Character**: rolls a character up the Cairn way, or **makes your own**:
+  a screen with each step of Character Creation (background, name, STR,
+  DEX and WIL with a swap, HP, the background's two tables, traits, bond,
+  omen, spellbooks), each rolled to start with and changed by a tap. The
+  sheet keeps it: tap STR, DEX or WIL to save (d20, equal or under), HP to
+  rest; - and + change them, the "of" line their maximum (and whether the
+  character is deprived). The ten inventory slots hold items (bulky ones
+  take two) and Fatigue; tap one to change it or use one of its uses
+  ("Rations (3 uses)": the last use drops it). Tap a spellbook to read or
+  cast it (a Fatigue; a WIL save in danger); an empty slot takes a random
+  spellbook. Up to four characters; the header's switch goes from one to
+  the next.
 - **Oracle**: the Die of Fate (4+ favours the PCs) and Reactions, then every
   table of the Warden's Guide by category: events, weather, NPCs, monsters
   (the bestiary, or one made with Creating Monsters), dungeons, forests,
@@ -88,13 +99,28 @@ Yochai Gal (CC BY-SA 4.0):
   path shows from the start; what a point is shows once you have been
   there. Each point takes a note. The Wilderness Actions take a watch each
   and move the Time tool on: TRAVEL (the weather and getting lost can make
-  it longer; catastrophic weather stops it), EXPLORE (a location or feature,
-  and maybe hidden paths), SUPPLY (forage for rations) and MAKE CAMP.
+  it longer; catastrophic weather stops it), EXPLORE, SUPPLY (forage for
+  rations) and CAMP. The region **grows** as you explore: on the Die of
+  Fate's 4 or more, EXPLORE finds the hidden paths from here and a new place
+  nearby (up to 16); when the region is full, or you are at its edge, it
+  finds a way out (») into the next region, drawn when you first cross.
+- **Dungeons**: at a dungeon point, ENTER goes in. The dungeon is built by
+  Cairn's Dungeon Seeds (its history, then 6-20 Monster, Lore, Special and
+  Trap rooms joined by standard, hidden and conditional ways) and played by
+  Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
+  room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
+  for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
+  FIGHT a monster room's monster in Combat, and LEAVE from the entrance. A
+  dungeon stays as you left it.
+- **Journal**: the run's log. Journeys, weather and events, oracle
+  readings, fights, saves, spells and dungeon rooms are written in as they
+  happen, with the day and watch (or turn); NOTE adds your own.
 - And the shared **Dice**.
 
 RESET, at the top right of the menu, starts the shown package's tools
 afresh once you confirm it (Standalone keeps your prompt decks; Cairn's
-reset leaves the shared Dice alone).
+reset starts the run in play over and leaves the other runs and the shared
+Dice alone).
 
 What each package keeps is saved separately, so switching back and forth
 loses nothing. Another game can be added as a package: see
@@ -189,7 +215,8 @@ to add one; `packages/cairn.lua` is a full example.
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state
-  (`SEED=cairn` for the Cairn package's, as in `docs/cairn.png`).
+  (`SEED=cairn` for the Cairn package's, `SEED="cairn dungeon"` inside a
+  dungeon, as in `docs/cairn.png`).
 - `tests/check_oracle.sh /path/to/crossdeck` and `tests/check_story.sh
   /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
   CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit

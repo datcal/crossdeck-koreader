@@ -4,8 +4,8 @@
 Usage: tools/gen_cairn.py /path/to/cairn   (a checkout of github.com/yochaigal/cairn)
 
 Writes crossdeck.koplugin/crossdeck/cairn/data.lua (backgrounds, traits,
-bonds, omens, the oracle's tables, spellbooks, relics, the setting seeds'
-places and paths) and crossdeck.koplugin/crossdeck/cairn/rules.lua (the
+bonds, omens, the oracle's tables, spellbooks and the site's More
+Spellbooks, relics, the bestiary, the setting seeds' places and paths) and crossdeck.koplugin/crossdeck/cairn/rules.lua (the
 Player's Guide rules as plain text, a section at a time). Cairn second
 edition is by Yochai Gal, CC BY-SA 4.0; both files are shared under it.
 Run it again when Cairn's text changes.
@@ -494,6 +494,8 @@ def main():
     rh, rv = reactions()
     cc = read("players-guide", "character-creation.md")
     spells = [{"name": r[0], "t": r[1]} for r in d_table(read("wardens-guide", "spellbooks.md"))]
+    # The site's More Spellbooks, a d666 table: 216 more.
+    more = [{"name": r[0], "t": r[1]} for r in d_table(read("..", "resources", "more-spellbooks.md"))]
     data = {
         "backgrounds": [background(s) for s in background_slugs()],
         "traits": traits(),
@@ -509,6 +511,7 @@ def main():
         "naming": naming(),
         "places": places(),
         "spells": spells,
+        "moreSpells": more,
         "relics": relics(),
         "monsters": monsters(),
         "tables": die_tables(),
@@ -517,6 +520,7 @@ def main():
         f.write(HEADER + "return " + lua(data) + "\n")
     with open(os.path.join(OUT, "rules.lua"), "w", encoding="utf-8") as f:
         f.write(HEADER + "return " + lua(rules()) + "\n")
+    print("more spells %d" % len(more))
     print("backgrounds %d, spells %d, relics %d, monsters %d, tables %d" % (len(data["backgrounds"]), len(spells),
           len(data["relics"]), len(data["monsters"]), len(data["tables"])))
 
