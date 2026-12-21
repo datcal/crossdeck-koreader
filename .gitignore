@@ -1,1 +1,4 @@
 # Screenshots from tools/xdo.py and tools/shots.sh land in /tmp, not here.
+
+# Release zips from git archive.
+dist/
