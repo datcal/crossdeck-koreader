@@ -122,6 +122,42 @@ afresh once you confirm it (Standalone keeps your prompt decks; Cairn's
 reset starts the run in play over and leaves the other runs and the shared
 Dice alone).
 
+### Playing a Cairn run together
+
+Up to four readers on the same Wi-Fi can play one run, each player on their
+own. One reader is the **main**: it keeps the run. In Journal, RUNS, "Share
+this run with other Kindles" gives a join code such as `42 5813`. On
+another reader, Journal, RUNS, "Join a run on another Kindle" with that
+code brings the run over (as a run of its own in the list) and opens it;
+then Character, NEW makes that player's character.
+
+- A joined reader plays **its own character** with the screens as they are:
+  saves, HP, Fatigue, items and their uses (rations...), spells. In
+  **Combat** it attacks with its character, and the fight is shared. Its
+  **Oracle** readings and **Dice** rolls go in the run's journal too, the
+  rolls with the character's name ("Flint rolls 2d6: 6 (1, 5)").
+- The main runs the rest, as the Warden does: time and weather, regions and
+  dungeons, foes, the party. When a joined reader tries one of those, it
+  stays as it was and says so ("Only the main Kindle can change time and
+  the watches.").
+- Every change goes to the main, and the main sends the run as it is now to
+  everyone: each screen repaints when something changes. The journal is one
+  journal, in the main's order. If the main changed the same thing a moment
+  earlier, the main's stands and the player is told to try again.
+- The line under the run's name in the Journal says how it stands
+  ("Shared, code 42 5813 · joined: Flint", or "Joined, with the main").
+- When a reader sleeps its Wi-Fi goes; a joined reader reconnects on its
+  own when the main is back, and what it changed meanwhile goes then
+  (unless the main changed the same thing). After the main restarts
+  KOReader, share the run again: the code stays the same. Keep the main
+  awake while you play.
+- "Stop sharing" on the main, or "Stop following the main" on a joined
+  reader, ends it; the joined reader keeps the run as a run of its own.
+
+On a Kindle the main opens TCP port 47820 in the firewall while it shares,
+and closes it again when it stops. Both readers need the same version of
+the plugin.
+
 What each package keeps is saved separately, so switching back and forth
 loses nothing. Another game can be added as a package: see
 `crossdeck/packages.lua`.
@@ -143,7 +179,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.4.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.5.0.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:
@@ -195,6 +231,14 @@ window with the plugin installed (the first run downloads KOReader, about
 to go back. `tools/play.sh 1072 1448` makes the window a Kobo Clara's size;
 `CROSSDECK_OPEN=cairn_character tools/play.sh` opens a tool straight away.
 
+To try a shared run, open two windows, each with its own settings, and
+share in one and join from the other (the code works on the same computer):
+
+```
+tools/play.sh
+PLAY_HOME=~/.local/share/crossdeck-ko/home2 tools/play.sh
+```
+
 ## Credits
 
 Ironsworn's oracle tables by Shawn Tomkin (CC BY 4.0); the One Page Solo Engine
@@ -221,6 +265,11 @@ to add one; `packages/cairn.lua` is a full example.
   /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
   CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
   tests/tools_test.lua` check the rest.
+- `luajit tests/share_test.lua` plays a shared run between a main and
+  joined readers without the network (`crossdeck/cairn/sync.lua`);
+  `tests/link_test.lua` does it over real sockets, with KOReader's own
+  LuaJIT and LuaSocket (see its first lines). `crossdeck/cairn/share.lua`
+  ties it to KOReader, `crossdeck/net/` is the network.
 - `luajit tests/cairn_test.lua` checks the packages and the Cairn tools;
   `tools/gen_cairn.py /path/to/cairn` makes the Cairn package's tables and
   rules from a checkout of github.com/yochaigal/cairn.

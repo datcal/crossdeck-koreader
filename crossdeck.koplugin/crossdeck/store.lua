@@ -60,6 +60,9 @@ function Store.open()
     end
     state.oracle = oracle
     -- The package the menu shows, and the parts each package keeps.
+    -- This device, to a shared run's main (cairn/sync.lua).
+    local device = settings:readSetting("device")
+    state.deviceId = type(device) == "string" and device ~= "" and device or nil
     local package = settings:readSetting("package")
     state.package = type(package) == "string" and package or nil
     local Packages = require("crossdeck/packages")
@@ -94,6 +97,7 @@ function Store.save(settings, state)
     settings:saveSetting("prompts", state.prompts)
     settings:saveSetting("oracle", state.oracle)
     settings:saveSetting("package", state.package)
+    if state.deviceId then settings:saveSetting("device", state.deviceId) end
     for _, part in ipairs(require("crossdeck/packages").stateParts()) do
         settings:saveSetting(part.key, state[part.key])
         if part.replaces then settings:delSetting(part.replaces) end

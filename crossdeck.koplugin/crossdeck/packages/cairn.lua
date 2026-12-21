@@ -124,7 +124,16 @@ return {
     resetText = "The run in play starts over: its party, readings, days, regions, dungeons, fight and journal go. Other runs and the shared Dice stay.",
     reset = function(s)
         local runs = s.cairn_runs
-        runs.list[runs.active] = Run().new(s.cairn.name)
+        local shared = s.cairn.shared
+        -- A run joined from another Kindle is the main's to start over.
+        if shared and shared.role == "guest" then
+            require("crossdeck/cairn/share").notify("This run is the main Kindle's: only the main can start it over.")
+            return
+        end
+        local r = Run().new(s.cairn.name)
+        -- A shared run stays shared: the others see it start over.
+        r.shared = shared
+        runs.list[runs.active] = r
         attach(s)
     end,
     credits = [[

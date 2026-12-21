@@ -107,12 +107,36 @@ end
 function CrossDeck:state()
     if not self.settings then
         self.settings, self.tables = require("crossdeck/store").open()
+        -- A Cairn run shared with other Kindles goes on with this state.
+        require("crossdeck/cairn/share").attach(self.tables, function() self:save() end,
+            function() self:repaintShown() end)
     end
     return self.tables
 end
 
 function CrossDeck:save()
-    if self.settings then require("crossdeck/store").save(self.settings, self.tables) end
+    if self.settings then
+        require("crossdeck/cairn/share").onSave(self.tables)
+        require("crossdeck/store").save(self.settings, self.tables)
+    end
+end
+
+--- Repaints the tool or the menu on screen: a shared run changed on another Kindle.
+function CrossDeck:repaintShown()
+    if self.shown and UIManager:isWidgetShown(self.shown) then
+        self.shown:refresh()
+    elseif self.home and UIManager:isWidgetShown(self.home) then
+        self.home:refresh()
+    end
+end
+
+-- The Wi-Fi goes while the reader sleeps; a shared run's connections with it.
+function CrossDeck:onSuspend()
+    if package.loaded["crossdeck/cairn/share"] then require("crossdeck/cairn/share").suspend() end
+end
+
+function CrossDeck:onResume()
+    if package.loaded["crossdeck/cairn/share"] then require("crossdeck/cairn/share").resume() end
 end
 
 function CrossDeck:onCrossDeckMenu()
@@ -193,6 +217,7 @@ function CrossDeck:open(tool, home)
     if home then
         screen.onClosed = function() home:refresh() end
     end
+    self.shown = screen
     UIManager:show(screen, "full")
     return screen
 end

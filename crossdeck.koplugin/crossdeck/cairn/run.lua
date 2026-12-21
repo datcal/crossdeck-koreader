@@ -42,6 +42,14 @@ function Run.load(v)
     if not T.valid(v.time) then v.time = T.new() end
     if not Cb.valid(v.combat) then v.combat = Cb.new() end
     if not J.valid(v.journal) then v.journal = {} end
+    -- Shared with other Kindles (cairn/sync.lua): as the main, or joined.
+    local sh = v.shared
+    if type(sh) ~= "table" or (sh.role ~= "host" and sh.role ~= "guest") or type(sh.runId) ~= "string"
+        or type(sh.pin) ~= "string" then
+        v.shared = nil
+    elseif type(sh.seats) ~= "table" then
+        sh.seats = {}
+    end
     -- Before runs, a single region was kept as `region`.
     if v.region ~= nil then
         v.realm = { v.region }

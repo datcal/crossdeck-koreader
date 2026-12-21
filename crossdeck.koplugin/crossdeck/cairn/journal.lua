@@ -4,7 +4,8 @@ story is in one place. Each line has when it happened (the day and watch,
 or the dungeon turn) and what kind of thing it was. The player's own notes
 go in too.
 
-The tools write with J.add; J.attach says which run is in play.
+The tools write with J.add; J.attach says which run is in play. A shared
+run (cairn/share.lua) hears of each line through J.onAdd.
 --]]--
 
 local J = {}
@@ -14,7 +15,7 @@ J.MAX = 400
 -- Kinds, each with a short mark shown before the line.
 J.KINDS = {
     note = "Note", travel = "Road", time = "Time", event = "Event", oracle = "Oracle", combat = "Fight",
-    character = "Party", dungeon = "Dungeon", magic = "Magic",
+    character = "Party", dungeon = "Dungeon", magic = "Magic", dice = "Dice",
 }
 
 J.run = nil
@@ -39,6 +40,7 @@ function J.add(text, kind, run)
     local e = { w = J.when(run), k = J.KINDS[kind] and kind or "note", t = text }
     table.insert(run.journal, e)
     while #run.journal > J.MAX do table.remove(run.journal, 1) end
+    if J.onAdd then J.onAdd(run, e) end
     return e
 end
 

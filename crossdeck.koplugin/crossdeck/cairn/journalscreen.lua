@@ -4,7 +4,9 @@ name and party, the day and the region), then its journal, newest first,
 a page at a time: what every Cairn tool did (journeys, events, readings,
 fights, saves, spells, dungeons) and your own notes. RUNS (the header's
 switch) starts a new run, goes to another, renames or deletes one; each run
-keeps its own party, regions, time, fight, readings and journal.
+keeps its own party, regions, time, fight, readings and journal. RUNS also
+shares the run with other Kindles, or joins one (cairn/share.lua); the line
+under the run says how that stands.
 NOTE writes in the journal; the page key turns the pages.
 --]]--
 
@@ -81,11 +83,16 @@ function Screen:runsDialog()
             end)
         end })
     end
-    table.insert(items, { "Rename this run", function()
-        ask("Run", self.state.cairn.name, nil, function(t)
-            if t ~= "" then self.state.cairn.name = t self:changed() end
-        end)
-    end })
+    local run = self.state.cairn
+    local joined = run.shared and run.shared.role == "guest"
+    if not joined then
+        table.insert(items, { "Rename this run", function()
+            ask("Run", self.state.cairn.name, nil, function(t)
+                if t ~= "" then self.state.cairn.name = t self:changed() end
+            end)
+        end })
+    end
+    self:shareItems(items)
     if #runs.list > 1 then
         table.insert(items, { "Delete a run", function()
             local list = {}
@@ -110,6 +117,88 @@ function Screen:runsDialog()
     choose("Runs", items)
 end
 
+-- ---- sharing a run with other Kindles (cairn/share.lua) ---------------------------------
+
+local function Share() return require("crossdeck/cairn/share") end
+
+local function withWifi(fn)
+    require("ui/network/manager"):runWhenConnected(fn)
+end
+
+function Screen:showCode(code)
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{
+        text = "Join code\n\n" .. code .. "\n\nOn the other Kindle: Cairn, Journal, RUNS, \"Join a run on another Kindle\", "
+            .. "then this code. Both on the same Wi-Fi.\n\nThis Kindle keeps the run; keep it awake while you play.",
+    })
+end
+
+function Screen:shareItems(items)
+    local S = Share()
+    local run = self.state.cairn
+    local sh = run.shared
+    if sh and sh.role == "guest" then
+        if S.isJoined(run) then
+            table.insert(items, { "Stop following the main (keep a copy as my own)", function()
+                local ConfirmBox = require("ui/widget/confirmbox")
+                UIManager:show(ConfirmBox:new{
+                    text = "Stop following \"" .. run.name .. "\"? It stays here as a run of your own, as it is now.",
+                    ok_text = "Stop",
+                    ok_callback = function() S.leave(false) self:changed() end,
+                })
+            end })
+        else
+            table.insert(items, { "Reconnect to the main", function()
+                withWifi(function()
+                    local ok, why = S.join(nil, run)
+                    if not ok then S.notify(why) end
+                    self:refresh()
+                end)
+            end })
+            table.insert(items, { "Keep it as a run of my own", function()
+                run.shared = nil
+                self:changed()
+            end })
+        end
+    elseif S.isHosting(run) then
+        table.insert(items, { "Show the join code", function() self:showCode(S.code()) end })
+        table.insert(items, { "Stop sharing", function()
+            S.stopHost()
+            self:changed()
+        end })
+    else
+        table.insert(items, { "Share this run with other Kindles", function()
+            withWifi(function()
+                local code, why = S.startHost(run)
+                if not code then return S.notify("Could not share the run: " .. tostring(why)) end
+                self:refresh()
+                self:showCode(code)
+            end)
+        end })
+    end
+    table.insert(items, { "Join a run on another Kindle", function()
+        local InputDialog = require("ui/widget/inputdialog")
+        local dialog
+        dialog = InputDialog:new{
+            title = "The main Kindle's join code", input_hint = "e.g. 42 5813", input_type = "number",
+            buttons = { {
+                { text = "Cancel", id = "close", callback = function() UIManager:close(dialog) end },
+                { text = "Join", is_enter_default = true, callback = function()
+                    local code = dialog:getInputText()
+                    UIManager:close(dialog)
+                    withWifi(function()
+                        local ok, why = S.join(code)
+                        if not ok then return S.notify(why) end
+                        S.notify("Joining\u{2026}", 2)
+                    end)
+                end },
+            } },
+        }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end })
+end
+
 -- ---- drawing ------------------------------------------------------------------------
 
 function Screen:entryHeight(c, e, w)
@@ -128,6 +217,12 @@ function Screen:draw(c)
     c:text(m, y, W - 2 * m, 22, sum, c:fit(sum, W - 2 * m, { UI.BUTTON, UI.TILE }, true),
         { align = "left", regular = true, color = UI.GREY })
     y = y + 30
+    local shared = run.shared and Share().status(run)
+    if shared then
+        c:text(m, y - 4, W - 2 * m, 22, shared, c:fit(shared, W - 2 * m, { UI.BUTTON, UI.TILE }), { align = "left" })
+        c:hot(m, y - 4, W - 2 * m, 22, function() self:runsDialog() end)
+        y = y + 26
+    end
     local barY = c.H - UI.BAR_H - 12
     local room = barY - 10 - y
     local cw = W - 2 * m

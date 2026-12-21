@@ -7,6 +7,8 @@
 # ~/.local/share/crossdeck-ko and unpacks it there. KOReader keeps its own
 # settings there too (home/), apart from any other KOReader on this computer;
 # CrossDeck's saved state is home/.config/koreader/settings/crossdeck.lua.
+# PLAY_HOME=/another/folder keeps another KOReader's settings there: two
+# windows, to share a Cairn run between them.
 #
 # In the window: click = tap, drag = swipe, Esc = back, arrow keys = the
 # D-pad, Enter = OK. CROSSDECK_OPEN=menu (or dice, cairn_character...) opens
@@ -31,7 +33,7 @@ if ! grep -q CROSSDECK_DESKTOP "$KO/frontend/device.lua"; then
         "$KO/frontend/device.lua"
 fi
 W=${1:-758}; H=${2:-1024}
-HOME_DIR="$BASE/home"
+HOME_DIR=${PLAY_HOME:-$BASE/home}
 mkdir -p "$HOME_DIR/.config/koreader/plugins" "$HOME_DIR/books"
 ln -sfn "${PLUGIN:-$REPO/crossdeck.koplugin}" "$HOME_DIR/.config/koreader/plugins/crossdeck.koplugin"
 cd "$KO"
