@@ -374,6 +374,140 @@ assert(hero.str == 7 and hero.down == "crit" and not Cb.canAct(cb, 1, hero))
 Cb.finish(cb, { hero })
 assert(cb.round == 0 and #cb.foes == 0 and not hero.down and Cb.valid(cb))
 
+-- Encounters: who comes, how many, their Reaction, then FIGHT, TALK or AVOID.
+local E = require("crossdeck/cairn/encounter")
+math.randomseed(11)
+local erun = Run.new("Meet")
+J.attach(erun)
+erun.party = { C.generate(fixed({ 4 })), C.generate(fixed({ 4 })) }
+erun.party[1].name, erun.party[2].name = "Ash", "Bryn"
+A.newRegion(erun)
+local ereg = Run.region(erun)
+-- A random foe in the wilds fits the place: at a lair, a lair's beasts.
+ereg.points[ereg.at].type = "lair"
+local lairGroups = {}
+for _, n in ipairs(E.PLACE_GROUPS.lair) do lairGroups[n] = true end
+for _ = 1, 30 do
+    local m, why = E.who(erun)
+    local fits = false
+    for _, gname in ipairs(m.groups) do fits = fits or lairGroups[gname] end
+    assert(fits and why:find("from around"), m.name)
+end
+-- How many: one of a big monster, else 1d4; and the Reaction, 2d6.
+assert(E.count(B.find("Goblin"), fixed({ 2 })) == 3 and E.count({ hp = 12 }, fixed({ 3 })) == 1)
+-- Goblin (4 HP): 1d4 gives 3, the Reaction 1 + 1 = 2: hostile.
+local enc = E.start(erun, fixed({ 2, 0, 0 }), { monster = "Goblin" })
+assert(erun.encounter == enc and enc.count == 3 and enc.reaction == "Hostile" and E.isHostile(enc))
+assert(E.label(enc) == "3 \u{00D7} Goblin" and erun.journal[#erun.journal].t:find("HOSTILE"))
+assert(E.valid(enc) and not E.valid({ foe = "Nobody", count = 1, reaction = "Kind" }))
+-- One waiting stays: a new event does not replace it.
+assert(E.start(erun, fixed({ 0, 5, 5 })) == enc)
+-- A random foe; a kind reaction (5 + 5 = 10).
+erun.encounter = nil
+local enc2 = E.start(erun)
+assert(B.find(enc2.foe) and enc2.count >= 1 and enc2.reaction and enc2.roll:find("2d6"))
+erun.encounter = nil
+enc2 = E.start(erun, fixed({ 0, 4, 4 }), { monster = "Goblin" })
+assert(enc2.count == 1 and enc2.reaction == "Kind" and not E.isHostile(enc2) and E.label(enc2) == "A Goblin")
+-- TALK: the journal keeps it, and it is over.
+assert(E.talk(erun):find("talks with") and erun.encounter == nil and #erun.combat.foes == 0)
+-- AVOID, a success: DEX save 5 against Ash's DEX; nobody joins a fight.
+erun.party[1].dex = 12
+E.start(erun, fixed({ 0, 0, 0 }), { monster = "Goblin" })
+local away, aline = E.avoid(erun, 1, fixed({ 4 }))
+assert(away == true and aline:find("Ash leads the party away") and erun.encounter == nil and #erun.combat.foes == 0)
+-- AVOID, a failure (20 always fails): the foes are on them, in Combat.
+E.start(erun, fixed({ 1, 0, 0 }), { monster = "Goblin" })
+away, aline = E.avoid(erun, 2, fixed({ 19 }))
+assert(away == false and aline:find("fails to slip away") and erun.encounter == nil)
+assert(#erun.combat.foes == 2 and erun.combat.foes[2].name == "Goblin 2" and erun.combat.round == 0)
+Cb.finish(erun.combat, erun.party)
+-- FIGHT: every foe joins the run's Combat, whose START has the PCs save on DEX.
+E.start(erun, fixed({ 3, 0, 0 }), { monster = "Goblin" })
+local fline, added = E.fight(erun)
+assert(#added == 4 and #erun.combat.foes == 4 and erun.encounter == nil and fline:find("START in Combat"))
+Cb.begin(erun.combat, erun.party, fixed({ 0, 19 }))
+assert(Cb.canAct(erun.combat, 1, erun.party[1]) and not Cb.canAct(erun.combat, 2, erun.party[2]))
+Cb.finish(erun.combat, erun.party)
+local ekinds = {}
+for _, je in ipairs(erun.journal) do ekinds[je.k] = true end
+assert(ekinds.event and ekinds.combat)
+
+-- In a dungeon's Monster room the room's own monster comes, and FIGHT clears the room.
+ereg.points[ereg.at].type = "dungeon"
+Dg.enter(erun)
+erun.encounter = nil
+local ed = Dg.current(erun)
+local mroom = ed.rooms[ed.at]
+mroom.type, mroom.t, mroom.b, mroom.monster = "monster", "Goblinoid", "Group: Goblinoid. Activity: Sleeping.", nil
+local rm = E.roomMonster(mroom, fixed({ 0 }))
+assert(mroom.monster == rm.name and E.roomMonster(mroom) == rm, "picked once, kept")
+assert(Dg.prompt(mroom) == "Goblinoid monsters (" .. rm.name .. "), sleeping.")
+local who, whyRoom = E.who(erun)
+assert(who == rm and whyRoom:find("this room's goblinoid"))
+local renc = E.start(erun, fixed({ 0, 0, 0 }))
+assert(renc.foe == rm.name and renc.room == ed.at)
+E.fight(erun)
+assert(mroom.cleared and #erun.combat.foes >= 1 and erun.combat.foes[1].kind == rm.name)
+Cb.finish(erun.combat, erun.party)
+for _, room in ipairs(ed.rooms) do
+    if room ~= mroom and room.type == "monster" then room.type = "lore" end
+end
+-- Elsewhere in the dungeon, one of its denizens (the groups of its Monster rooms).
+local den = E.who(erun)
+local isGoblinoid = false
+for _, gname in ipairs(den.groups) do isGoblinoid = isGoblinoid or gname == "Goblinoid" end
+assert(isGoblinoid, den.name)
+-- An Encounter from the Dungeon Events roll brings the card (the d6's 1).
+Dg.search(erun, fixed({}))
+local r2 = Dg.search(erun, fixed({ 0, 0, 0, 0, 0 }))
+assert(not r2:find("Event:"), "the event is not stuck on the room's line")
+assert(Dg.lastEvent(erun, ed).name == "Encounter" and erun.encounter and Dg.eventText(erun, ed):find("Someone comes"))
+erun.encounter = nil
+
+-- Rooms read as prompts.
+assert(Dg.prompt({ type = "special", t = "Creature", b = "Special: Creature. Feature: Levitates." }) == "A creature, levitating.")
+assert(Dg.prompt({ type = "trap", t = "Impales", b = "Trap: Impales. Trigger: Pulling." })
+    == "A trap that impales, set off by pulling.")
+assert(Dg.prompt({ type = "lore", t = "Armory", b = "Room Type: Armory. Clue: Echoes." })
+    == "An armory, with a clue in its echoes.")
+assert(Dg.prompt({ type = "special", t = "Voices", b = "Special: Voices. Feature: Repels." }) == "Voices, repelling.")
+
+-- Loss: the light is out, and LIGHT relights it.
+ed.lit = true
+ed.rooms[ed.at].turns = 1
+erun.party[1].items = { { t = "Torch (3 uses)" }, { t = "Rations (3 uses)" } }
+erun.party[2].items = { { t = "Rations (1 use)" } }
+Dg.search(erun, fixed({ 3 })) -- the d6's 4: Loss
+assert(Dg.lastEvent(erun, ed).name == "Loss" and not ed.lit and Dg.eventText(erun, ed):find("LIGHT relights it"))
+
+-- Exhaustion (the d6's 5): the party must choose, and nothing moves on until it does.
+local function exhaust()
+    ed.rooms[ed.at].turns = 1
+    Dg.search(erun, fixed({ 4 }))
+    assert(Dg.exhausted(erun) and Dg.eventText(erun, ed):find("must rest"))
+end
+exhaust()
+local fat1, fat2 = erun.party[1].fatigue, erun.party[2].fatigue
+assert(Dg.exhaustFatigue(erun):find("Ash takes a Fatigue") and not Dg.exhausted(erun))
+assert(erun.party[1].fatigue == fat1 + 1 and erun.party[2].fatigue == fat2 + 1)
+assert(Dg.lastEvent(erun, ed).name == "Exhaustion" and Dg.eventText(erun, ed):find("Fatigue"), "the event stays this turn")
+assert(Dg.exhaustRation(erun) == nil, "chosen already")
+exhaust()
+local rline = Dg.exhaustRation(erun)
+assert(rline:find("Ash eats a ration %(2 left%)") and rline:find("Bryn eats a ration %(0 left%)"))
+assert(C.find(erun.party[2], "Ration") == nil and #erun.party[2].items == 0)
+exhaust()
+assert(Dg.exhaustRation(erun):find("Bryn has no rations"))
+exhaust()
+local turnBefore = erun.time.turn
+assert(Dg.exhaustRest(erun, fixed({ 5 })):find("another dungeon event"))
+assert(erun.time.turn == turnBefore + 1 and Dg.lastEvent(erun, ed).name == "Quiet" and not Dg.exhausted(erun))
+-- A turn without an event clears the room's event.
+ed.rooms[ed.at].turns = 0
+Dg.search(erun, fixed({}))
+assert(Dg.lastEvent(erun, ed) == nil and Dg.eventText(erun, ed) == nil)
+
 -- Spellbooks: named from the background's text, found among all 316 spells, cast for a Fatigue.
 assert(#D.moreSpells == 216 and C.spell("adaptive skin").name == "Adaptive Skin" and C.spell("Read Mind"))
 local mage = C.generate(fixed({ 4 }))

@@ -35,13 +35,14 @@ S.JOURNAL_MAX = 400
 local LOCAL = { current = true, shared = true, journal = true }
 S.LOCAL = LOCAL
 
--- What a guest may change besides its own character.
-S.GUEST_MAY = { combat = true, oracle = true }
+-- What a guest may change besides its own character (an encounter: the
+-- party's choice, which can start the fight).
+S.GUEST_MAY = { combat = true, oracle = true, encounter = true }
 
 -- What a refused slice is, in a message.
 local WHAT = {
     time = "time and the watches", realm = "the regions", at = "the regions", inside = "the dungeon",
-    name = "the run's name", party = "the party",
+    name = "the run's name", party = "the party", encounter = "the encounter",
 }
 
 function S.what(key)
@@ -197,6 +198,7 @@ function S.check(old, seats, device, msg, srev, sby)
         elseif S.GUEST_MAY[k] then
             local ok
             if k == "combat" then ok = require("crossdeck/cairn/combat").valid(v)
+            elseif k == "encounter" then ok = v ~= nil and require("crossdeck/cairn/encounter").valid(v)
             else ok = require("crossdeck/cairn/oracle").valid(v) end
             if not ok then return "a broken " .. k, k end
         elseif k:sub(1, 3) == "ch:" then
@@ -214,7 +216,11 @@ function S.check(old, seats, device, msg, srev, sby)
     end
     if added and type(slices["ch:" .. added]) ~= "table" then return "a broken party", "party" end
     for _, k in ipairs(type(msg.gone) == "table" and msg.gone or {}) do
-        if k ~= "ch:" .. tostring(mine) then return S.what(k), k end
+        if k == "encounter" then
+            if stale(k) then return "stale", k end
+        elseif k ~= "ch:" .. tostring(mine) then
+            return S.what(k), k
+        end
     end
     return nil
 end

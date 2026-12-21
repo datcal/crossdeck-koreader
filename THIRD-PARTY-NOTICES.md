@@ -47,7 +47,13 @@ way into the next region, on the Die of Fate's 4 or more; a region holds
 up to 16 places; a group of foes saves its morale once, on its best WIL; a
 sprung trap deals d6 to STR or DEX; resting in a dungeon calls for an event
 and an encounter cuts it short; the list of what can block a conditional
-dungeon way.
+dungeon way; for an encounter, who comes (a Monster room's monster, picked
+once from its group; elsewhere in a dungeon one of the groups of its
+Monster rooms; in the wilds a bestiary group that fits the kind of place),
+how many (one of a monster with 10 HP or more or a detachment, else 1d4),
+and AVOID, a DEX save by a PC the player picks (a success slips away, a
+failure starts the fight); the short meanings shown with each Reaction; the
+wording of dungeon rooms' table rolls as prompts.
 The Cairn menu's character, cairn and journal icons were drawn for the plugin (MIT).
 
 **Art** (`crossdeck.koplugin/icons/` and `crossdeck.koplugin/art/`, made from

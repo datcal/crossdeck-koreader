@@ -16,9 +16,18 @@ local T = require("crossdeck/cairn/time")
 
 local A = {}
 
+-- A watch passes with its event; an Encounter brings the encounter card
+-- (it waits on the run as run.encounter).
 local function watch(run, rng)
     run.time.mode = "wilds"
-    return T.nextWatch(run.time, rng)
+    local e = T.nextWatch(run.time, rng)
+    if e.name == "Encounter" then require("crossdeck/cairn/encounter").start(run, rng) end
+    return e
+end
+
+--- The Time tool's NEXT WATCH: a watch passes, with its event.
+function A.nextWatch(run, rng)
+    return watch(run, rng or O.defaultRng)
 end
 
 --- Weather's toll on a journey (Weather Difficulty): extra watches, Fatigue

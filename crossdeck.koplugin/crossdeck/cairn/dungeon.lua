@@ -139,22 +139,29 @@ function Dg.seen(d, i)
     return false
 end
 
--- A turn passes; with `event`, a Dungeon Events roll (an Encounter comes
--- with a reaction, a Loss puts the light out). Returns the event, or nil.
+-- A turn passes; with `event`, a Dungeon Events roll. The event stays on
+-- the dungeon (d.event) until the next turn: an Encounter brings the
+-- encounter card (cairn/encounter.lua), a Loss puts the light out, an
+-- Exhaustion waits for the party's choice. Returns the event, or nil.
 local function turn(run, d, rng, event)
     T.nextTurn(run.time)
     d.turns = (d.turns or 0) + 1
+    d.event = nil
     if not event then return nil end
     local e = T.dungeonEvent(run.time, rng)
+    d.event = { name = e.name, t = e.t, turn = run.time.turn, room = d.at }
     if e.name == "Encounter" then
-        local r = O.reaction({ log = {} }, rng)
-        J.add("The encounter's reaction: " .. r.t .. ".", "event")
-        e = { name = e.name, t = e.t, reaction = r.t }
-    elseif e.name == "Loss" and d.lit then
-        d.lit = false
-        J.add("The light goes out.", "event")
+        require("crossdeck/cairn/encounter").start(run, rng)
+    elseif e.name == "Loss" then
+        d.event.unlit = d.lit or nil
+        if d.lit then
+            d.lit = false
+            J.add("The light goes out.", "event")
+        end
+    elseif e.name == "Exhaustion" then
+        d.event.pending = true
     end
-    return e
+    return d.event
 end
 
 -- The party walks into room i: it is visited, and a trap may spring.
@@ -164,6 +171,7 @@ local function arrive(run, d, i, rng)
     d.at = i
     r.visited = true
     r.turns = 0
+    if r.type == "monster" then require("crossdeck/cairn/encounter").roomMonster(r, rng) end
     local lines = {}
     if r.type == "trap" and not r.found and not r.sprung and rng(6) < 2 then
         r.sprung = true
@@ -198,8 +206,8 @@ function Dg.enter(run, rng)
     d.at = 1
     local _, line, where = arrive(run, d, 1, rng)
     J.add("Into " .. d.name .. ". " .. where .. (line ~= "" and (" " .. line) or ""), "dungeon")
-    local e = turn(run, d, rng, true)
-    return (("Into " .. d.name .. ". " .. line .. " Event: " .. e.name .. "."):gsub("  ", " "))
+    turn(run, d, rng, true)
+    return (("Into " .. d.name .. ". " .. line):gsub("%s+$", ""):gsub("  ", " "))
 end
 
 --- The party leaves, from the entrance. Returns a line, or nil and why not.
@@ -223,9 +231,9 @@ function Dg.move(run, j, rng)
     local new, line, where = arrive(run, d, j, rng)
     if not d.lit then line = line .. " In the dark: the party risks panic." end
     J.add(where .. " " .. line, "dungeon")
-    local e = turn(run, d, rng, new)
-    if e then line = line .. " Event: " .. e.name .. "." end
-    return (line:gsub("^%s+", ""))
+    turn(run, d, rng, new)
+    line = line:gsub("^%s+", "")
+    return line ~= "" and line or ("Into room " .. j .. ".")
 end
 
 --- Searches the room: its hidden doors and its trap. A turn; a second turn
@@ -250,8 +258,7 @@ function Dg.search(run, rng)
     local line = "Searched room " .. d.at .. ": " .. table.concat(parts, "; ") .. "."
     J.add(line, "dungeon")
     r.turns = (r.turns or 0) + 1
-    local e = turn(run, d, rng, r.turns > 1)
-    if e then line = line .. " Event: " .. e.name .. "." end
+    turn(run, d, rng, r.turns > 1)
     return line
 end
 
@@ -273,7 +280,7 @@ function Dg.rest(run, rng)
             end
         end
         line = "Rested a turn" .. (#healed > 0 and (": " .. table.concat(healed, ", ") .. " back to full HP") or "")
-            .. ". Event: " .. e.name .. "."
+            .. "."
     end
     J.add(line, "dungeon")
     return line
@@ -294,6 +301,153 @@ function Dg.light(run)
         end
     end
     return nil, "No one has a torch to light."
+end
+
+-- ---- Exhaustion: the party must rest, add a Fatigue, or eat a ration ----------------
+
+--- The dungeon event still on the room this turn, or nil.
+function Dg.lastEvent(run, d)
+    local e = d and d.event
+    if e and e.turn == run.time.turn and e.room == d.at then return e end
+end
+
+--- Whether an Exhaustion waits for the party's choice.
+function Dg.exhausted(run)
+    local d = Dg.current(run)
+    local e = Dg.lastEvent(run, d)
+    return e and e.name == "Exhaustion" and e.pending or false
+end
+
+local function exhaustion(run)
+    local d = Dg.current(run)
+    if not Dg.exhausted(run) then return nil end
+    return d, d.event
+end
+
+--- Exhaustion, the party rests: a turn passes and calls for another roll
+-- on the Dungeon Events table. Returns a line.
+function Dg.exhaustRest(run, rng)
+    local d, e = exhaustion(run)
+    if not d then return nil, "Nothing to rest from." end
+    e.pending = nil
+    J.add("Exhausted, the party rests a turn.", "dungeon")
+    turn(run, d, rng or O.defaultRng, true)
+    return "The party rests a turn: another dungeon event."
+end
+
+--- Exhaustion, each adds a Fatigue (one with no free slot cannot).
+function Dg.exhaustFatigue(run)
+    local d, e = exhaustion(run)
+    if not d then return nil, "Nothing to tire from." end
+    e.pending = nil
+    local parts = {}
+    for _, ch in ipairs(run.party) do
+        if C.addFatigue(ch, 1) then
+            table.insert(parts, ch.name .. " takes a Fatigue")
+        else
+            table.insert(parts, ch.name .. " has no slot free for it")
+        end
+    end
+    local line = "Exhausted: " .. (#parts > 0 and table.concat(parts, ", ") or "no one") .. "."
+    e.done = line
+    J.add(line, "dungeon")
+    return line
+end
+
+--- Exhaustion, each eats a ration (one with none left goes without).
+function Dg.exhaustRation(run)
+    local d, e = exhaustion(run)
+    if not d then return nil, "Nothing to eat for." end
+    e.pending = nil
+    local parts = {}
+    for _, ch in ipairs(run.party) do
+        local i = C.find(ch, "Ration")
+        if i then
+            local left = C.useOne(ch, i)
+            table.insert(parts, ch.name .. " eats a ration (" .. left .. " left)")
+        else
+            table.insert(parts, ch.name .. " has no rations")
+        end
+    end
+    local line = "Exhausted: " .. (#parts > 0 and table.concat(parts, ", ") or "no one eats") .. "."
+    e.done = line
+    J.add(line, "dungeon")
+    return line
+end
+
+-- ---- what a room is, worded as a prompt ---------------------------------------------
+
+local function article(word)
+    return (word:match("^[AEIOUaeiou]") and "an " or "a ") .. word
+end
+
+-- "Levitates" -> "levitating".
+local GERUND = { Alarms = "sounding an alarm", Illusion = "an illusion", Repels = "repelling",
+                 Teleport = "teleporting" }
+local function gerund(v)
+    if GERUND[v] then return GERUND[v] end
+    local w = v:lower():gsub("s$", "")
+    if w:match("[^aeiou]e$") then w = w:sub(1, -2) end
+    return w .. "ing"
+end
+
+-- Plural or mass nouns take no article.
+local MASS = { Smoke = true, Treasure = true, Liquid = true, Writing = true }
+local function noun(v)
+    if MASS[v] or v:match("s$") then return v:lower() end
+    return article(v:lower())
+end
+
+local function cap(s) return s:sub(1, 1):upper() .. s:sub(2) end
+
+--- What a room holds, worded as a prompt to interpret: "A creature,
+-- levitating." The values are the room's rolls on Cairn's Dungeon tables.
+function Dg.prompt(r)
+    local a, b = (r.b or ""):match("^[^:]+: ([^.]+)%. [^:]+: ([^.]+)%.$")
+    a, b = a or r.t, b
+    if r.type == "monster" then
+        return cap(a:lower()) .. " monsters" .. (r.monster and (" (" .. r.monster .. ")") or "")
+            .. (b and (", " .. b:lower()) or "") .. "."
+    elseif r.type == "lore" then
+        return cap(article(a:lower())) .. (b and (", with a clue in its " .. b:lower()) or "") .. "."
+    elseif r.type == "special" then
+        return cap(noun(a)) .. (b and (", " .. gerund(b)) or "") .. "."
+    elseif r.type == "trap" then
+        return "A trap that " .. a:lower() .. (b and (", set off by " .. b:lower()) or "") .. "."
+    end
+    return r.b or r.t
+end
+
+--- How to read a room's prompt.
+Dg.HINTS = {
+    monster = "Monsters live here, doing this. Who exactly: the encounter card.",
+    lore = "A room with a clue to the dungeon's story: what does it say?",
+    special = "Something strange: what is it, what does it do?",
+    trap = "Something here hurts whoever sets it off. SEARCH finds it.",
+}
+
+--- The event on the room, said as what it asks of the party.
+function Dg.eventText(run, d)
+    local e = Dg.lastEvent(run, d)
+    if not e then return nil end
+    if e.name == "Encounter" then
+        local enc = run.encounter
+        if enc then
+            local E = require("crossdeck/cairn/encounter")
+            return "Someone comes: " .. E.label(enc):gsub("^A", "a") .. ", " .. enc.reaction:lower() .. ". ENCOUNTER: fight, talk or avoid."
+        end
+        return "Someone came; it is dealt with."
+    elseif e.name == "Loss" then
+        if not d.lit then
+            return "The light is out" .. (e.unlit and "" or " (it was already)") .. ": LIGHT relights it. "
+                .. "In the dark the party risks panic."
+        end
+        return "A Loss put the light out; it is lit again."
+    elseif e.name == "Exhaustion" then
+        if e.pending then return "The party must rest (another event), add a Fatigue each, or eat a ration each." end
+        return e.done or "The party rested."
+    end
+    return e.t
 end
 
 --- The bestiary group a monster room's monster belongs to, if any.

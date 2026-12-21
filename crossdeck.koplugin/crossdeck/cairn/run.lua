@@ -42,6 +42,7 @@ function Run.load(v)
     if not T.valid(v.time) then v.time = T.new() end
     if not Cb.valid(v.combat) then v.combat = Cb.new() end
     if not J.valid(v.journal) then v.journal = {} end
+    if not require("crossdeck/cairn/encounter").valid(v.encounter) then v.encounter = nil end
     -- Shared with other Kindles (cairn/sync.lua): as the main, or joined.
     local sh = v.shared
     if type(sh) ~= "table" or (sh.role ~= "host" and sh.role ~= "guest") or type(sh.runId) ~= "string"

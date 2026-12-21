@@ -17,12 +17,20 @@ faction, and draws a new realm.
 A dungeon: its rooms by number, those the party knows of (filled once
 entered). Tap a room for the way there and MOVE to go (a turn; a new room
 calls for a Dungeon Events roll, and a trap may spring); SEARCH, REST and
-LIGHT take a turn each; FIGHT puts a monster room's monster into Combat;
-LEAVE, from the entrance, goes back out. INFO tells its history.
+LIGHT take a turn each; MONSTER, in a Monster room, meets its monster;
+LEAVE, from the entrance, goes back out. INFO tells its history. The card
+under the map says WHAT'S HERE (the room's prompts from Cairn's Dungeon
+tables, to interpret) and the EVENT this turn, if any, and what it asks:
+Exhaustion's choices take the keys' place until one is made.
+
+An Encounter, here or in the wilds, opens the encounter card
+(cairn/encounterscreen.lua); while it waits, ENCOUNTER shows it again.
 --]]--
 
 local A = require("crossdeck/cairn/actions")
 local Dg = require("crossdeck/cairn/dungeon")
+local E = require("crossdeck/cairn/encounter")
+local EncounterScreen = require("crossdeck/cairn/encounterscreen")
 local O = require("crossdeck/cairn/oracle")
 local R = require("crossdeck/cairn/region")
 local Run = require("crossdeck/cairn/run")
@@ -46,13 +54,18 @@ function Screen:newRealm()
     self:changed()
 end
 
--- Runs an action and shows what happened.
+-- Runs an action and shows what happened; a new encounter opens its card.
 function Screen:act(fn, ...)
+    local before = self:run().encounter
     local line, why = fn(self:run(), ...)
     self.note = line or why
     self.selected = nil
     self:changed()
+    local enc = self:run().encounter
+    if enc and enc ~= before then EncounterScreen.open(self) end
 end
+
+function Screen:showEncounter() EncounterScreen.open(self) end
 
 local function viewer(title, text, buttons)
     local TextViewer = require("ui/widget/textviewer")
@@ -259,32 +272,82 @@ function Screen:regionCard(c, x, y, w, h)
         function() self:editNote(p, known and p.name or "this place") end)
 end
 
+-- A section of the dungeon card: a small label, a line in bold, then
+-- plain text, within `limit` (cut short past it). Returns its height;
+-- draws nothing when `measure`.
+local function section(c, x, y, w, label, lead, text, size, measure, limit)
+    limit = limit or math.huge
+    local h = 20
+    if not measure then c:text(x, y, w, 20, label, UI.TILE, { align = "left" }) end
+    if lead and lead ~= "" then
+        local lh = c:para(x, y + h, w, nil, lead, size, { bold = true, measure = true })
+        if not measure and limit - h >= 14 then c:para(x, y + h, w, math.min(lh, limit - h), lead, size, { bold = true }) end
+        h = h + lh
+    end
+    if text and text ~= "" then
+        local th = c:para(x, y + h, w, nil, text, UI.TILE, { measure = true })
+        if not measure and limit - h >= 14 then c:para(x, y + h, w, math.min(th, limit - h), text, UI.TILE) end
+        h = h + th
+    end
+    return math.min(h, limit)
+end
+
 function Screen:dungeonCard(c, x, y, w, h, d)
+    local run = self:run()
     local i = self.selected or d.at
     local r = d.rooms[i]
     local head = (r.visited and Dg.roomTitle(r, i) or ("Room " .. i .. ", not yet entered"))
         .. (i == d.at and ", you are here" or "") .. "  \u{00B7}  tap for a note"
-    local lines = {}
+    local lead, more = nil, {}
     if r.visited then
-        table.insert(lines, r.b)
+        lead = Dg.prompt(r)
+        table.insert(more, Dg.HINTS[r.type])
         if r.type == "trap" and (r.sprung or r.found) then
-            table.insert(lines, r.sprung and "The trap has sprung." or "The trap is found.")
+            table.insert(more, r.sprung and "The trap has sprung." or "The trap is found.")
         end
+        if r.type == "monster" and r.cleared then table.insert(more, "They were fought here.") end
+    else
+        lead = "Unknown until the party goes in."
     end
-    if r.note then table.insert(lines, "Note: " .. r.note) end
+    if r.note then table.insert(more, "Note: " .. r.note) end
     if self.note and not self.selected then
-        table.insert(lines, self.note)
+        table.insert(more, self.note)
     elseif i ~= d.at then
         local p = Dg.pathBetween(d, d.at, i)
         if p and Dg.known(p) then
-            table.insert(lines, "A way there" .. (p.kind == "conditional" and (": " .. p.condition:lower()) or "")
+            table.insert(more, "A way there" .. (p.kind == "conditional" and (": " .. p.condition:lower()) or "")
                 .. (p.kind == "hidden" and " (hidden)" or "") .. ". MOVE takes a turn.")
         else
-            table.insert(lines, "No known way from here.")
+            table.insert(more, "No known way from here.")
         end
     end
-    card(c, x, y, w, h, head, r.visited and r.t or "Unknown", table.concat(lines, " "),
-        function() self:editNote(r, "room " .. i) end)
+    local e = i == d.at and Dg.lastEvent(run, d) or nil
+    UI.storyCard(c, x, y, w, h)
+    local ix, iw = x + 16, w - 32
+    c:text(ix, y + 8, iw, 20, head, UI.TILE, { align = "left", color = UI.GREY, regular = true })
+    local top, room = y + 30, h - 38
+    local evLabel = e and ("EVENT THIS TURN  \u{00B7}  " .. e.name:upper())
+    local evText = e and Dg.eventText(run, d)
+    local hereText = table.concat(more, " ")
+    -- The largest size at which both parts fit.
+    local size = UI.BUTTON
+    local function need(sz)
+        return section(c, ix, top, iw, "WHAT'S HERE", lead, hereText, sz, true)
+            + (e and (10 + section(c, ix, top, iw, evLabel, evText, nil, sz, true)) or 0)
+    end
+    if need(size) > room then size = UI.TILE end
+    if e then
+        -- The event keeps what it needs; what's here gets the rest.
+        local eh = section(c, ix, top, iw, evLabel, evText, nil, size, true)
+        local hh = math.max(40, room - eh - 12)
+        local used = section(c, ix, top, iw, "WHAT'S HERE", lead, hereText, size, false, hh)
+        local ey = top + used + 4
+        c:fill(ix, ey + 2, iw, 1, UI.GREY)
+        section(c, ix, ey + 8, iw, evLabel, evText, nil, size, false, y + h - 8 - (ey + 8))
+    else
+        section(c, ix, top, iw, "WHAT'S HERE", lead, hereText, size, false, room)
+    end
+    c:hot(x, y, w, h, function() self:editNote(r, "room " .. i) end)
 end
 
 -- ---- the screen -----------------------------------------------------------------------
@@ -322,7 +385,7 @@ function Screen:drawDungeon(c, d)
     local run = self:run()
     UI.header(c, "DUNGEON", "Turn " .. run.time.turn .. (d.lit and ", lit" or ", dark"))
     local barY = c.H - UI.BAR_H - 12
-    local infoH, keyH = 132, 44
+    local infoH, keyH = math.max(176, math.floor((c.H - 640) * 0.25) + 176), 44
     local keysY = barY - 10 - keyH
     local infoY = keysY - 10 - infoH
     c:text(UI.MARGIN, 80, c.W - 2 * UI.MARGIN, 24, d.name, c:fit(d.name, c.W - 2 * UI.MARGIN, { UI.BUTTON, UI.TILE }),
@@ -330,36 +393,49 @@ function Screen:drawDungeon(c, d)
     self:mapArea(c, d.rooms, d.paths, dungeonOpts(d, self.selected), 104, infoY - 6 - 104, d.at)
     self:dungeonCard(c, UI.MARGIN, infoY, c.W - 2 * UI.MARGIN, infoH, d)
     local room = d.rooms[d.at]
-    local group = Dg.monsterGroup(room)
-    local last
-    if room.entrance then
-        last = { "LEAVE", function() self:act(Dg.leave) end }
-    elseif group then
-        last = { "FIGHT", function()
-            local Cb = require("crossdeck/cairn/combat")
-            local m = group.monsters[math.random(#group.monsters)]
-            Cb.addFoe(run.combat, m)
-            self.note = m.name .. " joins the fight: open Combat."
-            self:changed()
-        end }
+    local waiting = run.encounter ~= nil or Dg.exhausted(run)
+    if run.encounter then
+        keys(c, keysY, keyH, { { "ENCOUNTER: FIGHT, TALK OR AVOID", function() self:showEncounter() end } })
+    elseif Dg.exhausted(run) then
+        keys(c, keysY, keyH, {
+            { "REST A TURN", function() self:act(Dg.exhaustRest) end },
+            { "A FATIGUE EACH", function() self:act(Dg.exhaustFatigue) end },
+            { "A RATION EACH", function() self:act(Dg.exhaustRation) end },
+        })
     else
-        last = { "LEAVE", nil }
+        local last
+        if room.entrance then
+            last = { "LEAVE", function() self:act(Dg.leave) end }
+        elseif room.type == "monster" and not room.cleared and Dg.monsterGroup(room) then
+            last = { "MONSTER", function()
+                self:act(function(r)
+                    local m = E.roomMonster(room)
+                    E.start(r, nil, { monster = m.name, why = "this room's " .. room.t:lower() })
+                end)
+            end }
+        else
+            last = { "LEAVE", nil }
+        end
+        keys(c, keysY, keyH, {
+            { "SEARCH", function() self:act(Dg.search) end },
+            { "REST", function() self:act(Dg.rest) end },
+            { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
+            last,
+        })
     end
-    keys(c, keysY, keyH, {
-        { "SEARCH", function() self:act(Dg.search) end },
-        { "REST", function() self:act(Dg.rest) end },
-        { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
-        last,
-    })
     local p = self.selected and Dg.pathBetween(d, d.at, self.selected)
-    local canGo = p and Dg.known(p) or false
+    local canGo = p and Dg.known(p) and not waiting or false
     UI.bottomBar(c, "INFO", function()
         viewer(d.name, "HISTORY\n" .. d.seed .. "\n\nIN A DUNGEON\nEach move to the next room takes a turn; a room "
             .. "never entered before calls for a Dungeon Events roll, and an unwitting party springs a trap on a 2-in-6 "
             .. "(damage to STR or DEX). SEARCH (a turn) finds a room's hidden ways and its trap; a second turn in the "
             .. "same room calls for an event. REST (a turn, with light) brings back all HP but no Fatigue, unless an "
             .. "encounter cuts it short. A torch can be lit 3 times; a Loss puts it out; in the dark the party risks "
-            .. "panic. FIGHT, in a monster's room, puts one of its kind into Combat. LEAVE from the entrance, room 1.")
+            .. "panic. MONSTER, in a monster's room, meets it. LEAVE from the entrance, room 1.\n\nWHAT'S HERE\n"
+            .. "A room's words are prompts from Cairn's Dungeon tables, to interpret: \"A creature, levitating\" is "
+            .. "for you to imagine.\n\nEVENTS\nAn Encounter opens the encounter card: who comes, their Reaction, "
+            .. "then FIGHT, TALK or AVOID. Exhaustion: rest (another event), a Fatigue each, or a ration each. A Loss "
+            .. "puts the light out: LIGHT relights it.")
     end, "MOVE", function() self:act(Dg.move, self.selected) end, canGo)
 end
 
@@ -398,8 +474,11 @@ function Screen:draw(c)
     if g.points[g.at].type == "dungeon" then
         table.insert(list, { "ENTER", function() self:act(Dg.enter) end })
     end
+    if run.encounter then
+        list = { { "ENCOUNTER: FIGHT, TALK OR AVOID", function() self:showEncounter() end } }
+    end
     keys(c, keysY, keyH, list)
-    local canGo = self.selected and R.route(g, self.selected) ~= nil
+    local canGo = self.selected and R.route(g, self.selected) ~= nil and not run.encounter
     UI.bottomBar(c, "INFO", function() self:showInfo() end, "TRAVEL", function()
         self:act(A.travel, self.selected)
     end, canGo)

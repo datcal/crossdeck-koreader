@@ -5,6 +5,8 @@ a ration and rests, a watch passes) and NEXT WATCH, which rolls the next
 event (and the weather, at a new day). In a dungeon: the turn, when to roll
 for an event, the last one, NEXT TURN and EVENT. The switch in the header
 goes between the two. The CrossDeck menu's RESET starts time over.
+An Encounter opens the encounter card (cairn/encounterscreen.lua); while
+it waits, tapping the last event shows it again.
 --]]--
 
 local T = require("crossdeck/cairn/time")
@@ -18,6 +20,22 @@ function Screen:changed()
 end
 
 function Screen:t() return self.state.cairn.time end
+
+-- Runs fn; a new encounter opens its card.
+function Screen:withEncounter(fn)
+    local before = self.state.cairn.encounter
+    fn()
+    self:changed()
+    local enc = self.state.cairn.encounter
+    if enc and enc ~= before then require("crossdeck/cairn/encounterscreen").open(self) end
+end
+
+-- The last event's card: an encounter still waiting opens again from it.
+function Screen:eventHot(c, x, y, w, h)
+    if self.state.cairn.encounter then
+        c:hot(x, y, w, h, function() require("crossdeck/cairn/encounterscreen").open(self) end)
+    end
+end
 
 -- A card with a small heading, a title and a line under it.
 local function card(c, x, y, w, h, head, title, body)
@@ -63,8 +81,10 @@ local function wilds(self, c, y, bottom)
     local body = last and last.t or
         "Each watch every character takes one wilderness action; then comes an event. A new day brings its weather."
     if self.campNote then body = self.campNote .. " " .. body end
+    if self.state.cairn.encounter then body = "Tap to see who came: fight, talk or avoid. " .. body end
     card(c, m, y, W - 2 * m, bottom - y, last and last.m or "EACH WATCH, A WILDERNESS EVENT",
         last and last.name or "Tap NEXT WATCH", body)
+    self:eventHot(c, m, y, W - 2 * m, bottom - y)
 end
 
 local function dungeon(self, c, y, bottom)
@@ -72,8 +92,10 @@ local function dungeon(self, c, y, bottom)
     local m, W = UI.MARGIN, c.W
     c:text(m, y, W - 2 * m - 130, 56, "Turn " .. t.turn, UI.LARGE, { align = "left" })
     UI.key(c, W - m - 120, y + 6, 120, 48, "EVENT", false, function()
-        T.dungeonEvent(t, require("crossdeck/cairn/oracle").defaultRng)
-        self:changed()
+        self:withEncounter(function()
+            local e = T.dungeonEvent(t, require("crossdeck/cairn/oracle").defaultRng)
+            if e.name == "Encounter" then require("crossdeck/cairn/encounter").start(self.state.cairn) end
+        end)
     end)
     y = y + 68
     local why = "Roll for an event when the party spends more than one turn in a place, moves quickly or carelessly, "
@@ -82,8 +104,10 @@ local function dungeon(self, c, y, bottom)
     c:para(m, y, W - 2 * m, h, why, UI.BUTTON)
     y = y + h + 14
     local last = t.last
-    card(c, m, y, W - 2 * m, bottom - y, last and last.m or "DUNGEON EVENT", last and last.name or "None yet",
-        last and last.t or "A turn: move about 40ft and take one action.")
+    local body = last and last.t or "A turn: move about 40ft and take one action."
+    if self.state.cairn.encounter then body = "Tap to see who came: fight, talk or avoid. " .. body end
+    card(c, m, y, W - 2 * m, bottom - y, last and last.m or "DUNGEON EVENT", last and last.name or "None yet", body)
+    self:eventHot(c, m, y, W - 2 * m, bottom - y)
 end
 
 function Screen:draw(c)
@@ -99,19 +123,21 @@ function Screen:draw(c)
         wilds(self, c, 92, barY - 12)
     end
     local camp = t.mode ~= "dungeon" and function()
-        local line, why = require("crossdeck/cairn/actions").makeCamp(self.state.cairn)
-        self.campNote = line and line:gsub(" Event: [^.]*%.$", "") or why
-        self:changed()
+        self:withEncounter(function()
+            local line, why = require("crossdeck/cairn/actions").makeCamp(self.state.cairn)
+            self.campNote = line and line:gsub(" Event: [^.]*%.$", "") or why
+        end)
     end or nil
     UI.bottomBar(c, camp and "MAKE CAMP" or nil, camp,
         t.mode == "dungeon" and "NEXT TURN" or "NEXT WATCH", function()
             self.campNote = nil
-            if t.mode == "dungeon" then
-                T.nextTurn(t)
-            else
-                T.nextWatch(t, require("crossdeck/cairn/oracle").defaultRng)
-            end
-            self:changed()
+            self:withEncounter(function()
+                if t.mode == "dungeon" then
+                    T.nextTurn(t)
+                else
+                    require("crossdeck/cairn/actions").nextWatch(self.state.cairn)
+                end
+            end)
         end, true)
 end
 

@@ -89,6 +89,22 @@ deletes them.
   Armor comes off HP, then STR with a STR save against Critical Damage; a
   PC taken to exactly 0 HP gets the Scar for it; foes check morale on WIL at
   their first casualty and when half are down.
+- **Encounters**: in Cairn an encounter is not automatically a fight.
+  Whenever one happens (an Encounter from the wilderness event of a watch:
+  Time's NEXT WATCH, or Region's TRAVEL, EXPLORE, SUPPLY and CAMP; an
+  Encounter from a dungeon's Dungeon Events roll: moving, entering,
+  searching, resting; MONSTER in a dungeon's Monster room; FIGHT IT after a
+  bestiary reading in the Oracle), the **encounter card** shows who came:
+  in a Monster room, that room's monster; elsewhere in a dungeon, one of
+  its denizens; in the wilds, a monster that fits the place. It shows how
+  many (one of a big monster or a detachment, else 1d4), their HP, STR,
+  DEX, WIL, Armor and attacks, and their Reaction (2d6: hostile, in black,
+  wary, curious, kind or helpful). Then the party chooses: **FIGHT** (the
+  foes go into Combat; START there has each PC save on DEX to act first),
+  **TALK** (play it out; the journal keeps it), or **AVOID** (a PC you pick
+  saves on DEX: on a success the party slips away, on a failure the fight
+  starts). Until you choose, ENCOUNTER on the Region screen (or tapping
+  Time's last event) shows the card again.
 - **Time**: in the wilds, days of three watches with the season's weather
   and an event each watch, and MAKE CAMP (each eats a ration and rests); in
   a dungeon, turns and dungeon events.
@@ -110,8 +126,15 @@ deletes them.
   Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
   room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
   for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
-  FIGHT a monster room's monster in Combat, and LEAVE from the entrance. A
-  dungeon stays as you left it.
+  meet a Monster room's MONSTER on the encounter card, and LEAVE from the
+  entrance. A dungeon stays as you left it. The card under the map has two
+  parts. **What's here**: the room's rolls on Cairn's Dungeon tables, worded
+  as a prompt for you to interpret ("A creature, levitating.", "A trap that
+  impales, set off by pulling."). **Event this turn**: the Dungeon Event and
+  what it asks of the party; it stays until the next turn. An Encounter
+  opens the encounter card; a Loss puts the light out (LIGHT relights it);
+  an Exhaustion puts its three choices on the keys: REST A TURN (another
+  event roll), A FATIGUE EACH, or A RATION EACH.
 - **Journal**: the run's log. Journeys, weather and events, oracle
   readings, fights, saves, spells and dungeon rooms are written in as they
   happen, with the day and watch (or turn); NOTE adds your own.
@@ -179,7 +202,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.5.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.6.0.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:

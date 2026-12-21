@@ -214,6 +214,11 @@ function CrossDeck:open(tool, home)
         toolId = tool.id,
         switchTool = function() self:showSwitcher(screen) end,
     }
+    -- A tool can hand over to another (the encounter card to Combat).
+    screen.openTool = function(id)
+        UIManager:close(screen)
+        self:open(self:tool(id), home)
+    end
     if home then
         screen.onClosed = function() home:refresh() end
     end

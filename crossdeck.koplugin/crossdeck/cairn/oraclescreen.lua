@@ -3,7 +3,8 @@ The Cairn oracle, drawn like CrossDeck's Oracle: the newest reading in a
 card, the Die of Fate and Reaction keys, a grid of Cairn's tables by
 category (each opens a list of its tables, unless it has only one), the last
 two readings, then back, log and again. The log lists the readings, newest
-first, in full, a page at a time.
+first, in full, a page at a time. After a reading of a bestiary monster,
+FIGHT IT on the card opens the encounter card for it.
 --]]--
 
 local O = require("crossdeck/cairn/oracle")
@@ -45,8 +46,22 @@ function Screen:category(cat)
     UIManager:show(dialog)
 end
 
+-- Whether a reading is a bestiary monster, which can be met.
+local function monsterOf(r)
+    if not r or (r.k ~= "monster" and r.k ~= "monster_group") then return nil end
+    return require("crossdeck/cairn/bestiary").find(r.t)
+end
+
+--- FIGHT IT: the monster read comes as an encounter, with its Reaction.
+function Screen:meet(m)
+    local run = self.state.cairn
+    require("crossdeck/cairn/encounter").start(run, nil, { monster = m.name, why = "from the oracle" })
+    self:changed()
+    require("crossdeck/cairn/encounterscreen").open(self)
+end
+
 -- The newest reading: what it is, its title large, the text under it.
-local function card(c, x, y, w, h, r)
+local function card(c, x, y, w, h, r, fightIt)
     c:fill(x, y, w, h, UI.WHITE, 14)
     c:stroke(x, y, w, h, 2, UI.BLACK, 14)
     local ix, iw = x + 16, w - 32
@@ -54,6 +69,12 @@ local function card(c, x, y, w, h, r)
         c:para(ix, y + h / 2 - 30, iw, 70, "Roll the Die of Fate, or on a table.", UI.UI,
             { align = "center", bold = true })
         return
+    end
+    if fightIt then
+        -- A small key at the top right.
+        local kw = 104
+        UI.key(c, x + w - 12 - kw, y + 10, kw, 36, "FIGHT IT", false, fightIt)
+        iw = iw - kw - 8
     end
     c:text(ix, y + 10, iw, 22, r.m or "", UI.TILE, { align = "left", color = UI.GREY, regular = true })
     local top = y + 34
@@ -63,6 +84,7 @@ local function card(c, x, y, w, h, r)
     else
         top = top + c:para(ix, top, iw, 2 * UI.UI * 1.4, r.t, UI.UI, { bold = true }) + 8
     end
+    iw = w - 32
     local room = y + h - 10 - top
     if r.b ~= "" and room > 12 then
         local s = UI.BUTTON
@@ -83,7 +105,9 @@ function Screen:draw(c)
     local below = 10 + fateH + 12 + gridRows * keyH + (gridRows - 1) * gap + 10 + recentH
     local cardY = 88
     local cardH = barY - 8 - below - cardY
-    card(c, m, cardY, cw, cardH, o.log[#o.log])
+    local last = o.log[#o.log]
+    local m_ = monsterOf(last)
+    card(c, m, cardY, cw, cardH, last, m_ and function() self:meet(m_) end or nil)
 
     -- The Die of Fate, and Reactions.
     local y = cardY + cardH + 10
