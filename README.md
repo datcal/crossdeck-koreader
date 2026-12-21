@@ -9,9 +9,9 @@ Warden's oracles, combat, time and a pointcrawl region.
 
 ![All nine tools on a 1072x1448 screen](docs/screenshots.png)
 
-**Status: early, and not yet tried on a real e-reader.** It is tested in
-KOReader's own desktop build (2026.07.1) at several screen sizes; if you try it
-on a device, an issue saying how it went helps a lot.
+**Status: early.** It is tested in KOReader's own desktop build (2026.07.1) at
+several screen sizes, and has been tried on a Kindle; if you try it on another
+device, an issue saying how it went helps a lot.
 
 ## The tools
 
