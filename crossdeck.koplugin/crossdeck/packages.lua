@@ -20,10 +20,14 @@ this, and add its id to ORDER below:
               picture = function(c, state, x, y, size) end },  -- the tile's picture
         },
         state = {                      -- parts of the saved state it keeps: state[key],
-                                       -- load(v) gets what was saved (or nil) and returns
-                                       -- it checked and repaired, or a new one
-            { key = "mygame", load = function(v) return type(v) == "table" and v or {} end },
+                                       -- load(v, read) gets what was saved (or nil) and
+                                       -- returns it checked and repaired, or a new one;
+                                       -- read(key) reads another saved key, to move old
+                                       -- data over, and `replaces` names a key to drop
+            { key = "mygame", load = function(v, read) return type(v) == "table" and v or {} end },
         },
+        attach = function(state) end,  -- after loading, and when what is in play changes:
+                                       -- set up what the tools read (optional)
         reset = function(state) end,   -- the menu's RESET: start its state afresh
         credits = "Shown under ABOUT.",
     }
@@ -103,6 +107,13 @@ function Packages.stateParts()
         for _, s in ipairs(p.state or {}) do table.insert(parts, s) end
     end
     return parts
+end
+
+--- Lets each package set up what its tools read, once its parts are loaded.
+function Packages.attach(state)
+    for _, p in ipairs(Packages.LIST) do
+        if p.attach then p.attach(state) end
+    end
 end
 
 return Packages

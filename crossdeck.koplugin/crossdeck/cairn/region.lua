@@ -12,8 +12,15 @@ people (culture and resources) and a faction, from the Setting Seeds.
 
 The party starts at the Heart and has a rough idea of the land: every point
 and every path that is not hidden shows from the start, but what a point is
-only shows once the party has been there. Hidden paths are found by
-exploring. Each point can carry the player's own note.
+only shows once the party has been there. Each point can carry a note.
+
+The region grows as it is explored: exploring can find a new point near
+where the party stands (R.grow), up to R.MAX_POINTS. Once it is full, or
+when the party explores at its edge, they find a way out (R.edge): a point
+on the map's border that leads into a neighbouring region, drawn when they
+first cross. A realm is the list of regions walked so far.
+
+The layout helpers (R.scatter, R.connect) also draw dungeons.
 
 Cairn second edition by Yochai Gal, CC BY-SA 4.0.
 --]]--
@@ -27,12 +34,20 @@ R.ROUTES = { "Road", "Trail", "Wilderness" }   -- +0, +1, +2 watches
 R.LOST = { 0, 2, 3 }                           -- odds of getting lost, in 6
 R.LENGTHS = { "Short", "Medium", "Long" }       -- 1, 2, 3 watches
 R.TERRAINS = { "Easy", "Tough", "Perilous" }    -- +0, +1, +2 watches
-R.LETTERS = { heart = "H", settlement = "S", waypoint = "W", curiosity = "C", lair = "L", dungeon = "D" }
+R.LETTERS = { heart = "H", settlement = "S", waypoint = "W", curiosity = "C", lair = "L", dungeon = "D",
+              edge = "\u{00BB}" }
 R.MAX_LINKS = 4
+R.MAX_POINTS = 16
+-- The map is drawn wider than tall (about 5:3 on a reader held upright), so
+-- distances count up and down this much more, to keep points apart on screen.
+R.ASPECT = 1.6
+R.SIDES = { "north", "east", "south", "west" }
+R.OPPOSITE = { north = "south", south = "north", east = "west", west = "east" }
 
 local function pick(rng, list) return list[rng(#list) + 1] end
 
-local function dist(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
+local function dist(a, b) return math.sqrt((a.x - b.x) ^ 2 + ((a.y - b.y) / R.ASPECT) ^ 2) end
+R.dist = dist
 
 -- Whether segments ab and cd cross (sharing an end does not count).
 local function crosses(a, b, c, d)
@@ -42,89 +57,127 @@ local function crosses(a, b, c, d)
     local d3, d4 = side(c, d, a), side(c, d, b)
     return ((d1 > 0) ~= (d2 > 0)) and ((d3 > 0) ~= (d4 > 0))
 end
+R.crosses = crosses
 
---- Watches a path takes: length + route + terrain.
-function R.watches(p) return p.len + (p.route - 1) + (p.terrain - 1) end
+--- Whether a path from point i to point j would cross none of `paths`.
+function R.free(points, paths, i, j)
+    for _, p in ipairs(paths) do
+        if crosses(points[i], points[j], points[p.a], points[p.b]) then return false end
+    end
+    return true
+end
 
---- A new region. `rng(n)` gives 0..n-1.
-function R.new(rng)
-    rng = rng or O.defaultRng
-    local g = { points = {}, paths = {}, at = 1 }
-    local count = 1 + 2 + rng(6) + 1 -- the Heart and 3-8 more
-    -- Where the points lie, in 0..1 both ways, kept apart.
-    local tries = 0
-    while #g.points < count and tries < 2000 do
+--- Whether a point at (x, y) keeps `gap` from every other point.
+function R.room(points, x, y, gap)
+    for _, q in ipairs(points) do
+        if dist({ x = x, y = y }, q) < gap then return false end
+    end
+    return true
+end
+
+--- `count` points scattered in 0..1 both ways (inside `margin`), kept `gap` apart.
+function R.scatter(rng, count, gap, margin)
+    local points, tries = {}, 0
+    while #points < count and tries < 3000 do
         tries = tries + 1
-        local p = { x = 0.08 + rng(1000) / 1000 * 0.84, y = 0.08 + rng(1000) / 1000 * 0.84 }
-        local ok = true
-        for _, q in ipairs(g.points) do
-            if dist(p, q) < 0.24 then ok = false break end
-        end
-        if ok then table.insert(g.points, p) end
+        local x = margin + rng(1000) / 1000 * (1 - 2 * margin)
+        local y = margin + rng(1000) / 1000 * (1 - 2 * margin)
+        if R.room(points, x, y, gap) then table.insert(points, { x = x, y = y }) end
     end
-    for i, p in ipairs(g.points) do
-        local poi = O.place(rng, i == 1 and (rng(2) == 0 and "settlement" or "waypoint") or nil)
-        p.type = i == 1 and "heart" or poi.type
-        p.kind, p.feature, p.name = poi.kind, poi.feature, poi.name
-        p.base = poi.type
-    end
-    g.points[1].seen, g.points[1].visited = true, true
-    -- Paths: the shortest that join everything (they never cross), then a few loops.
-    local pairs_ = {}
-    for i = 1, #g.points do
-        for j = i + 1, #g.points do
-            table.insert(pairs_, { i, j, dist(g.points[i], g.points[j]) })
-        end
+    return points
+end
+
+--- Joins the points: the shortest paths that reach every point (which
+-- never cross), then a few loops, at most `maxLinks` a point. make(i, j, d,
+-- inTree) returns the path's table (a and b are set here). Returns them.
+function R.connect(points, rng, make, maxLinks)
+    local paths, pairs_ = {}, {}
+    for i = 1, #points do
+        for j = i + 1, #points do table.insert(pairs_, { i, j, dist(points[i], points[j]) }) end
     end
     table.sort(pairs_, function(a, b) return a[3] < b[3] end)
-    local group = {}
-    for i = 1, #g.points do group[i] = i end
+    local group, links = {}, {}
+    for i = 1, #points do group[i], links[i] = i, 0 end
     local function root(i) while group[i] ~= i do i = group[i] end return i end
-    local links = {}
-    for i = 1, #g.points do links[i] = 0 end
-    local function free(i, j)
-        for _, p in ipairs(g.paths) do
-            if crosses(g.points[i], g.points[j], g.points[p.a], g.points[p.b]) then return false end
-        end
-        return true
-    end
-    local function add(i, j, d)
-        local path = {
-            a = i, b = j,
-            len = d < 0.33 and 1 or d < 0.55 and 2 or 3,
-            route = ({ 1, 1, 2, 2, 2, 3 })[rng(6) + 1],
-            terrain = ({ 1, 1, 1, 2, 2, 3 })[rng(6) + 1],
-            feature = pick(rng, D.places.path.feature),
-            condition = pick(rng, D.places.path.condition),
-        }
-        local k = rng(6)
-        path.kind = k == 4 and "hidden" or k == 5 and "conditional" or "standard"
-        path.place, path.landmark = O.terrainOf(rng, R.TERRAINS[path.terrain])
-        table.insert(g.paths, path)
+    local function add(i, j, d, tree)
+        local p = make(i, j, d, tree)
+        p.a, p.b = i, j
+        table.insert(paths, p)
         links[i], links[j] = links[i] + 1, links[j] + 1
     end
     for _, pr in ipairs(pairs_) do
         local a, b = root(pr[1]), root(pr[2])
         if a ~= b then
             group[a] = b
-            add(pr[1], pr[2], pr[3])
+            add(pr[1], pr[2], pr[3], true)
         end
     end
-    -- The tree's paths are never hidden, so every point can be reached.
-    for _, p in ipairs(g.paths) do
-        if p.kind == "hidden" then p.kind = "standard" end
-    end
-    local extra = math.floor(#g.points / 2)
+    local extra = math.floor(#points / 2)
     for _, pr in ipairs(pairs_) do
         if extra <= 0 then break end
         local i, j = pr[1], pr[2]
-        if pr[3] < 0.6 and links[i] < R.MAX_LINKS and links[j] < R.MAX_LINKS and not R.pathBetween(g, i, j)
-            and free(i, j) and rng(2) == 0 then
-            add(i, j, pr[3])
+        local linked = false
+        for _, p in ipairs(paths) do
+            if (p.a == i and p.b == j) or (p.a == j and p.b == i) then linked = true end
+        end
+        if pr[3] < 0.6 and links[i] < maxLinks and links[j] < maxLinks and not linked
+            and R.free(points, paths, i, j) and rng(2) == 0 then
+            add(i, j, pr[3], false)
             extra = extra - 1
         end
     end
-    return R.upgrade(g, rng)
+    return paths
+end
+
+--- Watches a path takes: length + route + terrain.
+function R.watches(p) return p.len + (p.route - 1) + (p.terrain - 1) end
+
+-- A region path `d` long. Paths that join the region up (`tree`) are
+-- never hidden, so every point can be reached.
+local function newPath(rng, d, tree)
+    local path = {
+        len = d < 0.33 and 1 or d < 0.55 and 2 or 3,
+        route = ({ 1, 1, 2, 2, 2, 3 })[rng(6) + 1],
+        terrain = ({ 1, 1, 1, 2, 2, 3 })[rng(6) + 1],
+        feature = pick(rng, D.places.path.feature),
+        condition = pick(rng, D.places.path.condition),
+    }
+    local k = rng(6)
+    path.kind = k == 4 and not tree and "hidden" or k == 5 and "conditional" or "standard"
+    path.place, path.landmark = O.terrainOf(rng, R.TERRAINS[path.terrain])
+    return path
+end
+
+-- Fills in a point of interest: its kind, feature and name.
+local function stock(rng, p, heart)
+    local poi = O.place(rng, heart and (rng(2) == 0 and "settlement" or "waypoint") or nil)
+    p.type = heart and "heart" or poi.type
+    p.kind, p.feature, p.name = poi.kind, poi.feature, poi.name
+    p.base = poi.type
+    p.seen = true
+    return p
+end
+
+--- A new region. `rng(n)` gives 0..n-1. With `from` (a side: "west"), the
+-- party comes in from that side, at a way out back, whose index is
+-- returned too.
+function R.new(rng, from)
+    rng = rng or O.defaultRng
+    local g = { points = R.scatter(rng, 1 + 2 + rng(6) + 1, 0.2, 0.1), at = 1 } -- the Heart and 3-8 more
+    for i, p in ipairs(g.points) do stock(rng, p, i == 1) end
+    g.points[1].visited = true
+    g.paths = R.connect(g.points, rng, function(_, _, d, tree) return newPath(rng, d, tree) end, R.MAX_LINKS)
+    R.upgrade(g, rng)
+    if from then
+        local e = R.edgeAt(g, rng, from)
+        if e then
+            g.at = e
+            g.points[e].visited = true
+            g.points[1].visited = false
+            return g, e
+        end
+    end
+    return g
 end
 
 --- A region saved by an older CrossDeck: every point shows, and it gets
@@ -145,6 +198,88 @@ function R.infoText(g)
     return i.name .. "\n\nPEOPLE\n" .. i.people .. "\n\nFACTION: " .. i.faction.t:upper() .. "\n" .. i.faction.b
 end
 
+-- Joins point j to `near` or else the nearest point a path can reach
+-- without crossing another. Returns the path.
+local function linkNearest(g, j, rng, near)
+    local order = {}
+    if near then table.insert(order, { near, dist(g.points[near], g.points[j]) }) end
+    local rest = {}
+    for i, q in ipairs(g.points) do
+        if i ~= j and i ~= near then table.insert(rest, { i, dist(q, g.points[j]) }) end
+    end
+    table.sort(rest, function(a, b) return a[2] < b[2] end)
+    for _, o in ipairs(rest) do table.insert(order, o) end
+    for _, o in ipairs(order) do
+        if R.free(g.points, g.paths, o[1], j) then
+            local p = newPath(rng, o[2], true)
+            p.a, p.b = o[1], j
+            table.insert(g.paths, p)
+            return p
+        end
+    end
+end
+
+--- Grows the region: a new point of interest near where the party is,
+-- joined to it (or the nearest point a path can reach). Returns its index,
+-- or nil when the region is full or there is no room near here.
+function R.grow(g, rng)
+    rng = rng or O.defaultRng
+    if R.count(g) >= R.MAX_POINTS then return nil end
+    local here = g.points[g.at]
+    for _ = 1, 60 do
+        local a = rng(360) / 180 * math.pi
+        local r = 0.14 + rng(100) / 100 * 0.16
+        local x, y = here.x + math.cos(a) * r, here.y + math.sin(a) * r * R.ASPECT
+        if x > 0.06 and x < 0.94 and y > 0.06 and y < 0.94 and R.room(g.points, x, y, 0.14) then
+            table.insert(g.points, stock(rng, { x = x, y = y }))
+            if linkNearest(g, #g.points, rng, g.at) then return #g.points end
+            table.remove(g.points)
+        end
+    end
+end
+
+--- The side of the map nearest a point, and how far it is.
+function R.nearestSide(p)
+    local d = { north = p.y, south = 1 - p.y, west = p.x, east = 1 - p.x }
+    local best
+    for _, s in ipairs(R.SIDES) do
+        if not best or d[s] < d[best] then best = s end
+    end
+    return best, d[best]
+end
+
+--- Puts a way out on the map's `side`, near where the party is if it can,
+-- joined to the map. Returns its index, or nil if there is no room.
+function R.edgeAt(g, rng, side)
+    rng = rng or O.defaultRng
+    local here = g.points[g.at] or { x = 0.5, y = 0.5 }
+    for k = 0, 40 do
+        local off = (k == 0) and 0 or ((k % 2 == 1 and 1 or -1) * math.ceil(k / 2) * 0.05)
+        local along = math.max(0.08, math.min(0.92, ((side == "north" or side == "south") and here.x or here.y) + off))
+        local x, y
+        if side == "north" then x, y = along, 0.04 elseif side == "south" then x, y = along, 0.96
+        elseif side == "west" then x, y = 0.04, along else x, y = 0.96, along end
+        if R.room(g.points, x, y, 0.14) then
+            table.insert(g.points, { x = x, y = y, type = "edge", side = side, seen = true,
+                                     name = "The way " .. side, kind = "Way out", feature = "Leads out of the region" })
+            if linkNearest(g, #g.points, rng, g.at) then return #g.points end
+            table.remove(g.points)
+        end
+    end
+end
+
+--- A way out from where the party stands, on the nearest side.
+function R.edge(g, rng)
+    return R.edgeAt(g, rng, (R.nearestSide(g.points[g.at])))
+end
+
+--- Points of interest (ways out not counted).
+function R.count(g)
+    local n = 0
+    for _, p in ipairs(g.points) do if p.type ~= "edge" then n = n + 1 end end
+    return n
+end
+
 function R.pathBetween(g, i, j)
     for k, p in ipairs(g.paths) do
         if (p.a == i and p.b == j) or (p.a == j and p.b == i) then return p, k end
@@ -153,15 +288,6 @@ end
 
 --- Whether the party knows a path: not hidden, or found.
 function R.known(p) return p.kind ~= "hidden" or p.found end
-
---- Marks as seen the points along known paths from visited ones.
-function R.look(g)
-    for _, p in ipairs(g.paths) do
-        if R.known(p) and (g.points[p.a].visited or g.points[p.b].visited) then
-            g.points[p.a].seen, g.points[p.b].seen = true, true
-        end
-    end
-end
 
 --- The path from where the party is to point j, if they know one.
 function R.route(g, j)
@@ -181,26 +307,28 @@ function R.travel(g, j, rng)
     if lost then w = w + 1 end
     g.at = j
     g.points[j].visited, g.points[j].seen = true, true
-    R.look(g)
     return p, w, lost
 end
 
---- Searches where the party is: the Die of Fate, 4+ finds the hidden paths
--- from here. Returns the roll and how many were found.
-function R.search(g, rng)
-    rng = rng or O.defaultRng
-    local r = rng(6) + 1
+--- Finds every hidden path from where the party is. Returns how many.
+function R.reveal(g)
     local found = 0
-    if r >= 4 then
-        for _, p in ipairs(g.paths) do
-            if p.kind == "hidden" and not p.found and (p.a == g.at or p.b == g.at) then
-                p.found = true
-                found = found + 1
-            end
+    for _, p in ipairs(g.paths) do
+        if p.kind == "hidden" and not p.found and (p.a == g.at or p.b == g.at) then
+            p.found = true
+            found = found + 1
         end
-        R.look(g)
     end
-    return r, found
+    return found
+end
+
+--- Hidden paths from here still to find.
+function R.hiddenHere(g)
+    local n = 0
+    for _, p in ipairs(g.paths) do
+        if p.kind == "hidden" and not p.found and (p.a == g.at or p.b == g.at) then n = n + 1 end
+    end
+    return n
 end
 
 function R.seenCount(g)
@@ -223,6 +351,7 @@ function R.valid(g)
         if type(p.x) ~= "number" or type(p.y) ~= "number" or not R.LETTERS[p.type] or type(p.name) ~= "string" then
             return false
         end
+        if p.dungeon ~= nil and not require("crossdeck/cairn/dungeon").valid(p.dungeon) then p.dungeon = nil end
     end
     for _, p in ipairs(g.paths) do
         if not (g.points[p.a] and g.points[p.b] and R.ROUTES[p.route] and R.LENGTHS[p.len] and R.TERRAINS[p.terrain]) then

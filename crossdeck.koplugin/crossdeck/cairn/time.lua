@@ -7,6 +7,7 @@ Cairn second edition by Yochai Gal, CC BY-SA 4.0: Procedures.
 --]]--
 
 local D = require("crossdeck/cairn/data")
+local function J() return require("crossdeck/cairn/journal") end
 
 local T = {}
 
@@ -46,6 +47,7 @@ function T.rollWeather(t, rng)
     if w == "Extreme" and t.extreme then w = "Catastrophic" end
     t.extreme = (w == "Extreme" or w == "Catastrophic")
     t.weather = w
+    J().add("Weather: " .. w .. ". " .. T.weatherEffect(w), "time")
     return w, r
 end
 
@@ -74,6 +76,7 @@ function T.nextWatch(t, rng)
     local e, n = T.rollEvent("wilds", rng)
     T.addLog(t, T.when(t) .. ": " .. e.name)
     t.last = { name = e.name, t = e.t, m = T.when(t) .. ", wilderness event, d6: " .. n }
+    J().add(e.name .. ": " .. e.t, "event")
     return e
 end
 
@@ -87,6 +90,7 @@ function T.dungeonEvent(t, rng)
     local e, n = T.rollEvent("dungeon", rng)
     T.addLog(t, "Turn " .. t.turn .. ": " .. e.name)
     t.last = { name = e.name, t = e.t, m = "Turn " .. t.turn .. ", dungeon event, d6: " .. n }
+    J().add("Dungeon event, " .. e.name .. ": " .. e.t, "event")
     return e
 end
 

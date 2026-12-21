@@ -62,9 +62,12 @@ function Store.open()
     -- The package the menu shows, and the parts each package keeps.
     local package = settings:readSetting("package")
     state.package = type(package) == "string" and package or nil
-    for _, part in ipairs(require("crossdeck/packages").stateParts()) do
-        state[part.key] = part.load(settings:readSetting(part.key))
+    local Packages = require("crossdeck/packages")
+    local function read(key) return settings:readSetting(key) end
+    for _, part in ipairs(Packages.stateParts()) do
+        state[part.key] = part.load(settings:readSetting(part.key), read)
     end
+    Packages.attach(state)
     return settings, state
 end
 
@@ -93,6 +96,7 @@ function Store.save(settings, state)
     settings:saveSetting("package", state.package)
     for _, part in ipairs(require("crossdeck/packages").stateParts()) do
         settings:saveSetting(part.key, state[part.key])
+        if part.replaces then settings:delSetting(part.replaces) end
     end
     settings:flush()
 end

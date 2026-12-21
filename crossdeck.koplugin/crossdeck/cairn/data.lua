@@ -3036,6 +3036,872 @@ return {
             t = "You can see through walls, dirt, clothing, etc. Long-term exposure can cause hair loss, blurry vision, and fatigue.",
         },
     },
+    moreSpells = {
+        {
+            name = "Adaptive Skin",
+            t = "Target can exist comfortably in hot or cold environments.",
+        },
+        {
+            name = "Addle Brain",
+            t = "Target must pass WIL save or drop to 0 WIL for 1 hour.",
+        },
+        {
+            name = "Animal Call",
+            t = "Summons a mundane beast. It holds no loyalty towards you or your allies.",
+        },
+        {
+            name = "Anti-Magic Globe",
+            t = "A thin shell of magical protection surrounds a small area around the caster. For every additional minute the globe is active they take one additional Fatigue.",
+        },
+        {
+            name = "Arachnid's Finesse",
+            t = "Target can walk on walls and ceilings.",
+        },
+        {
+            name = "Arcane Arrow",
+            t = "Green energy bursts from your fingers, dealing 1d6 damage and ignoring mundane armor.",
+        },
+        {
+            name = "Arcane Confinement",
+            t = "Target is bound by magical rope, able only to speak but nothing more.",
+        },
+        {
+            name = "Arcane Epistle",
+            t = "You write a letter that only its intended reader can understand.",
+        },
+        {
+            name = "Arcane Fireworks",
+            t = "Target flame becomes a great conflagration of heat, light and sound.",
+        },
+        {
+            name = "Arcane Stain",
+            t = "Inscribes an invisible rune you can feel. Suffer 1d4 WIL loss if removed.",
+        },
+        {
+            name = "Architect's Eye",
+            t = "Any hidden doors within 60ft light up as if on fire.",
+        },
+        {
+            name = "Architect's Perfection",
+            t = "Create a holographic wall, floor, or ceiling that looks absolutely real.",
+        },
+        {
+            name = "Astral Step",
+            t = "You and anyone touching you instantly transport to a known location you have been to before.",
+        },
+        {
+            name = "Banishment",
+            t = "WIL save or creature to returns to native plane.",
+        },
+        {
+            name = "Become Unseen",
+            t = "Target becomes invisible for 1 hour, and are still able use abilities and attack without detection. Afterwards they become incapacitated (deprived)",
+        },
+        {
+            name = "Beguilement",
+            t = "Target humanoid must make a WIL save or is controlled telepathically.",
+        },
+        {
+            name = "Bewildering Fog",
+            t = "A hazy fog surrounds you in a radius of 20ft. Attacks within the mist are impaired.",
+        },
+        {
+            name = "Blazing Defense",
+            t = "You manifest a shield of flame (+1 Armor, 1d6 damage). Fire cannot hurt you.",
+        },
+        {
+            name = "Blessing",
+            t = "Target's attacks are enhanced and non-Blast attacks are impaired against them until they next take damage.",
+        },
+        {
+            name = "Bolster",
+            t = "A person you can see is emboldened by your words for a few minutes: their attacks are enhanced and they cannot become deprived.",
+        },
+        {
+            name = "Bound",
+            t = "Target can make a single jump to any place they can see.",
+        },
+        {
+            name = "Boundless Message",
+            t = "Delivers a single sentence to any one creature instantaneously, no matter the distance.",
+        },
+        {
+            name = "Breath Soup",
+            t = "Blocks vision and slows movement.",
+        },
+        {
+            name = "Burning Missile",
+            t = "You fire an acid missile that does 1d6 damage to a target for every round it is not washed off.",
+        },
+        {
+            name = "Burnishing Bubble",
+            t = "Target is enclosed by an impenetrable sphere that rolls along the ground, unless they pass a DEX save.",
+        },
+        {
+            name = "Calcify",
+            t = "Target object turns to stone at the caster's touch. Living targets save vs STR.",
+        },
+        {
+            name = "Catsense",
+            t = "Target has heightened senses for the next hour, especially at night.",
+        },
+        {
+            name = "Chilling Graze",
+            t = "Target loses 1d4+1 STR and is deprived.",
+        },
+        {
+            name = "Cinder Flesh",
+            t = "Energy beams burn enemies (1d10 blast damage) in a straight line.",
+        },
+        {
+            name = "Circle of Arcane Protection",
+            t = "Magical or godly beings cannot enter a 10ft circle.",
+        },
+        {
+            name = "Cleanse",
+            t = "Rotten or poisoned food becomes edible.",
+        },
+        {
+            name = "Cold Spray",
+            t = "A spray of cold air does d6 damage 20ft in one direction.",
+        },
+        {
+            name = "Conceal Object",
+            t = "Masks an object against divination or scrying.",
+        },
+        {
+            name = "Conquer Gravity",
+            t = "Target moves up or down according to your whims.",
+        },
+        {
+            name = "Cosmic Fingertips",
+            t = "Your hands sculpt stone, rock or minerals into any form you please.",
+        },
+        {
+            name = "Coup de Grâce",
+            t = "An ally's next attack ignores armor and takes damage directly from their target's STR.",
+        },
+        {
+            name = "Craft from Clay",
+            t = "Any natural, earthen target is transformed (rock to mud, lava to rock, etc).",
+        },
+        {
+            name = "Create Unlife",
+            t = "Creates 1d4 undead skeletons and zombies from corpses. WIL save every hour to control them.",
+        },
+        {
+            name = "Curse of the Sightless",
+            t = "Anyone within eyesight must make a WIL save or be blinded.",
+        },
+        {
+            name = "Curse Unlife",
+            t = "Deals 1d4+2 STR loss to one undead, ignoring armor and resistances.",
+        },
+        {
+            name = "Cure-All",
+            t = "A single illness or disease dissipates at your touch.",
+        },
+        {
+            name = "Cute Ink",
+            t = "A single page in a book can be altered to hide its true content.",
+        },
+        {
+            name = "Darksight",
+            t = "Target can see 60 ft. in total darkness.",
+        },
+        {
+            name = "Death's Breath",
+            t = "You summon a poisonous cloud (d6 STR loss) you can control.",
+        },
+        {
+            name = "Devil's Comedian",
+            t = "WIL save or target laughs uncontrollably, unable to take any action.",
+        },
+        {
+            name = "Disaster Fluid",
+            t = "Anything in a 10ft square becomes slippery; DEX save to avoid slipping.",
+        },
+        {
+            name = "Disrupt Scry",
+            t = "Future divinations of one creature or object are misled according to your will.",
+        },
+        {
+            name = "Doppleganger",
+            t = "You spawn 1d6 decoy duplicates of someone you touch. Decoys are dispelled with a touch.",
+        },
+        {
+            name = "Doubleskin",
+            t = "Target humanoid doubles in size.",
+        },
+        {
+            name = "Dreampoison",
+            t = "Target is deprived after suffering a night of bad dreams.",
+        },
+        {
+            name = "Dreamtalker",
+            t = "Sends a message to anyone currently asleep.",
+        },
+        {
+            name = "Earsplit",
+            t = "Anyone within earshot is deafened.",
+        },
+        {
+            name = "Easy Descent",
+            t = "Objects or creatures nearby fall very slowly.",
+        },
+        {
+            name = "Edifice",
+            t = "You summon a stone wall up to 20ft wide that you can control.",
+        },
+        {
+            name = "Energize Rope",
+            t = "A rope-like objects moves at your command.",
+        },
+        {
+            name = "Ensorcelled",
+            t = "Creatures are enraptured for a few minutes unless they pass a WIL save.",
+        },
+        {
+            name = "Envision",
+            t = "Spies on a target you have met, even across vast distances. On a WIL save, they can feel your presence.",
+        },
+        {
+            name = "Ephemeral Audio",
+            t = "Point to a spot. Anyone nearby hears a sound you choose at any volume.",
+        },
+        {
+            name = "Epidemic",
+            t = "Infects target with disease, which spreads until the source of magic is destroyed.",
+        },
+        {
+            name = "Extraplanar Convocation",
+            t = "Summons any extraplanar being onto your plane. It holds no loyalty towards you or your allies.",
+        },
+        {
+            name = "Extraplanar Request",
+            t = "Ask a single question of a random extraplanar entity.",
+        },
+        {
+            name = "Feline Dexterity",
+            t = "Target becomes limber, lithe and as fast as quicksilver.",
+        },
+        {
+            name = "Find Virulence",
+            t = "Detects poison in any creature or object within 30ft.",
+        },
+        {
+            name = "Fire Curse",
+            t = "An object you touch is imbued with a hidden flame-trap dealing 1d4+2 STR loss.",
+        },
+        {
+            name = "Firey Missile",
+            t = "A bow you touch can fire flaming arrows (1d10 damage) for one minute.",
+        },
+        {
+            name = "Fish Lung",
+            t = "A target can breathe underwater until they surface again.",
+        },
+        {
+            name = "Fleetfooted",
+            t = "One creature moves at double speed.",
+        },
+        {
+            name = "Flicker",
+            t = "Target randomly vanishes and reappears once at will.",
+        },
+        {
+            name = "Fog of Nausea",
+            t = "A cloud of nauseating vapors pours out from the Spellbook's pages. Anyone nearby makes a STR save or vomit uncontrollably.",
+        },
+        {
+            name = "Fold Portal",
+            t = "A door you touch opens into another door you've stepped through before until it is shut again.",
+        },
+        {
+            name = "Foolishness",
+            t = "A target you touch becomes vulnerable to wild mood swings, sweeping conclusions and silly behavior. They also lose 1d6 WIL for 24 hours (down to a minimum of 1).",
+        },
+        {
+            name = "Fortify",
+            t = "Damage from heat, ice, acid or electricity are impaired against a target for the next hour.",
+        },
+        {
+            name = "Frozen Corpse",
+            t = "A corpse you touch is preserved.",
+        },
+        {
+            name = "Gale",
+            t = "You summon an impenetrable wall of energy up to 15ft wide.",
+        },
+        {
+            name = "Ghost Whisper",
+            t = "You and a sympathetic ally are linked, able to converse in short sentences for an hour.",
+        },
+        {
+            name = "Gift of Flight",
+            t = "Target can fly for a short while.",
+        },
+        {
+            name = "Glacier",
+            t = "You create a wall of ice (15 HP, 3 Armor) around a creature you choose.",
+        },
+        {
+            name = "Gorgon's Gaze",
+            t = "Target is transformed into a statue on a failed WIL save. A success reverses the spell; holder must pass a WIL save or the book is destroyed.",
+        },
+        {
+            name = "Great Ball of Fire",
+            t = "You fire a ball of flame (1d10 damage) up to 20 feet away.",
+        },
+        {
+            name = "Hand of the Protector",
+            t = "A giant, floating hand blocks all damage from a single opponent until you are safe from danger.",
+        },
+        {
+            name = "Healing Grace",
+            t = "A target heals 1d6 STR, and you become deprived until you take the time to mediate, pray or sleep.",
+        },
+        {
+            name = "Heatless Torch",
+            t = "Turns any object into a permanent, heatless torch.",
+        },
+        {
+            name = "Hedgemagick",
+            t = "You perform a minor magical trick (create flame, wind, light or sound).",
+        },
+        {
+            name = "Hempen Hoop",
+            t = "A rope moves at your command.",
+        },
+        {
+            name = "Hide Mind",
+            t = "The next person to scry your mind or your whereabouts is fooled.",
+        },
+        {
+            name = "Hoodwink Monster",
+            t = "Target monster makes a WIL save or treats you as an ally.",
+        },
+        {
+            name = "Hoodwink Person",
+            t = "Target becomes a friend until out of sight.",
+        },
+        {
+            name = "Hovering Protection",
+            t = "A hovering, transparent disk materializes around an ally granting 1 Armor.",
+        },
+        {
+            name = "Ice Ray",
+            t = "Ice and snow flow from your fingerprints, dealing 1d8 damage (blast) in a straight line.",
+        },
+        {
+            name = "Icy Tempest",
+            t = "Hail deals 1d12 damage in a 20ft radius.",
+        },
+        {
+            name = "Ill Fate",
+            t = "Target automatically fails next their next save.",
+        },
+        {
+            name = "Illusory Landscape",
+            t = "You can make one type of terrain appear like another.",
+        },
+        {
+            name = "Incorporeal Shrug",
+            t = "Ignore any one attack.",
+        },
+        {
+            name = "Induce Despair",
+            t = "Target must pass a WIL save or its attacks are impaired.",
+        },
+        {
+            name = "Induce Horror",
+            t = "Target makes a WIL save or flees.",
+        },
+        {
+            name = "Inferno",
+            t = "You summon a flaming wall up to 15ft wide. Anyone passing through suffers 1d6 STR loss.",
+        },
+        {
+            name = "Influence",
+            t = "Target gains armor 3 but running and swimming are impossible.",
+        },
+        {
+            name = "Insubstantiate",
+            t = "Target becomes insubstantial and can float.",
+        },
+        {
+            name = "Kraken's Curse",
+            t = "Tentacles grapple all within 20 ft, STR save to break free.",
+        },
+        {
+            name = "Lamp's Hue",
+            t = "Target object shines like a torch for one hour.",
+        },
+        {
+            name = "Latch",
+            t = "An unlocked box, cabinet or door opens or closes at your command.",
+        },
+        {
+            name = "Librarian's Trap",
+            t = "Deals 1d4+2 STR loss when read.",
+        },
+        {
+            name = "Lichsense",
+            t = "You feel any undead within 60ft. WIL save to avoid detection by intelligent undead.",
+        },
+        {
+            name = "Light Show",
+            t = "You control a dazzling display of light and color.",
+        },
+        {
+            name = "Lightning Strike",
+            t = "Electricity flings from your fingertips doing 1d12 damage (blast) in a line.",
+        },
+        {
+            name = "Linguist",
+            t = "For the next hour you can speak and understand any mundane language.",
+        },
+        {
+            name = "Magic Seal",
+            t = "Magically locks a door, portal or chest.",
+        },
+        {
+            name = "Major Genesis",
+            t = "Creates an object of nonliving stone or metal no greater than 5 cubic foot in size.",
+        },
+        {
+            name = "Maker",
+            t = "Transforms raw materials into finished items.",
+        },
+        {
+            name = "Manic Fury",
+            t = "A target's attacks are enhanced. They must make a WIL save after a successful killing or lose control, attacking anyone in sight.",
+        },
+        {
+            name = "Masquerade",
+            t = "You assume the likeness of a similar creature you have seen.",
+        },
+        {
+            name = "Master Undead",
+            t = "Undead creatures obey your command. Intelligent undead make a WIL save.",
+        },
+        {
+            name = "Mental Tripwire",
+            t = "Intruders set off an alarm audible only to you.",
+        },
+        {
+            name = "Mind Bond",
+            t = "Two allies can communicate via a mental link for the rest of the day.",
+        },
+        {
+            name = "Mind Reader",
+            t = "You can see or hear any person you have met before.",
+        },
+        {
+            name = "Miniaturize",
+            t = "An object shrinks to one tenth its size.",
+        },
+        {
+            name = "Minor Aegis",
+            t = "A target you touch ignores the next instance of harm from a specific source.",
+        },
+        {
+            name = "Minor Genesis",
+            t = "Creates an object of nonliving matter no greater than one cubic foot in size.",
+        },
+        {
+            name = "Mirage",
+            t = "You summon a noiseless & simple illusion of your choice.",
+        },
+        {
+            name = "Molasses Veins",
+            t = "A single target moves at half speed.",
+        },
+        {
+            name = "Murky Bubble",
+            t = "You create a bubble supernatural shadow within a 20ft radius.",
+        },
+        {
+            name = "Necrotic Touch",
+            t = "Target must DEX save or is paralyzed.",
+        },
+        {
+            name = "Obfuscate",
+            t = "Target cannot be observed either through divination or scrying.",
+        },
+        {
+            name = "Obfuscation",
+            t = "Changes your appearance.",
+        },
+        {
+            name = "Obscuring Mist",
+            t = "A rolling fog obscures vision in a 300ft radius.",
+        },
+        {
+            name = "Opaque Cover",
+            t = "Details about your person become obscured and unmemorable.",
+        },
+        {
+            name = "Orb of Ignus",
+            t = "You control a floating ball of fire (1d8 damage) for a short while.",
+        },
+        {
+            name = "Orb of Immortality",
+            t = "Mundane attacks cannot harm anyone within a 10ft radius, or vice-versa.",
+        },
+        {
+            name = "Otherwordly Pet",
+            t = "Summons an unintelligent extraplanar creature up to the size of a small dog. It holds no loyalty towards you or your allies.",
+        },
+        {
+            name = "Otherworldly Gate",
+            t = "Opens a portal to another reality. It works in both directions.",
+        },
+        {
+            name = "Paincurrent",
+            t = "An arc of electricity passes from your fingertips to a target you touch. They take 1d8 damage (1d12 if wearing metal armor).",
+        },
+        {
+            name = "Passage",
+            t = "Creates a temporary path through wood, stone or brick.",
+        },
+        {
+            name = "Passive Invisibility",
+            t = "Target is invisible until they attempt harm.",
+        },
+        {
+            name = "Peeping Warlock",
+            t = "You control a pair of floating eyes so long as yours remain closed.",
+        },
+        {
+            name = "Perfect Illusion",
+            t = "Creates an image with sound, smell and thermal effects, activated according to a trigger you choose. Touching the image or making a successful WIL save will reveal the illusion.",
+        },
+        {
+            name = "Perfect Preservation",
+            t = "A weapon you touch becomes immune to wear, mundane damage or elemental effects. The spell wears off after a day.",
+        },
+        {
+            name = "Phantom Hound",
+            t = "A ghostly canine (4 HP, bite (1d4)) obeys your commands for up to one hour.",
+        },
+        {
+            name = "Phase Anchor",
+            t = "Binds an extraplanar creature to your will until it performs a task specific task, after which they must pass a WIL save to escape (good luck).",
+        },
+        {
+            name = "Phase Sneak",
+            t = "Anyone within a 10ft radius is rendered invisible.",
+        },
+        {
+            name = "Phase Touch",
+            t = "A disembodied, floating hand obeys your whims but is immaterial. The next Spellbook, ability or item that relies on touch now works from a distance.",
+        },
+        {
+            name = "Philolomancy",
+            t = "You understand all spoken and written languages.",
+        },
+        {
+            name = "Philosopher's Mind",
+            t = "Target is immune to spiritual or psychic attacks, as well as any attempts at mental or spiritual manipulation or persuasion.",
+        },
+        {
+            name = "Planar Anchor",
+            t = "Bars extradimensional movement.",
+        },
+        {
+            name = "Plant Scourge",
+            t = "Plants within eyesight wither and die.",
+        },
+        {
+            name = "Pocket Container",
+            t = "Summons a chest from an immaterial plane. It holds up to 6 items. The chest is dismissed at will.",
+        },
+        {
+            name = "Pocket Sun",
+            t = "You create a halo of bright light in a 60ft radius.",
+        },
+        {
+            name = "Prisma Shard",
+            t = "An array of hypnotic lights fascinate nearby creatures, unless they pass a WIL save.",
+        },
+        {
+            name = "Profane Reveal",
+            t = "Target an empty space to reveal invisible objects or creatures.",
+        },
+        {
+            name = "Psychic Eye",
+            t = "Invisible floating eye allowing you to observe a single location as present.",
+        },
+        {
+            name = "Psychokinesis",
+            t = "Magically moves an object up to half your weight.",
+        },
+        {
+            name = "Puppeteer",
+            t = "You can throw your voice a great distance away",
+        },
+        {
+            name = "Purge Text",
+            t = "Mundane or magical writing vanishes at your touch.",
+        },
+        {
+            name = "Pyramid of Passivity",
+            t = "Target creatures must make a DEX save or their attacks are impaired.",
+        },
+        {
+            name = "Pyschic Touch",
+            t = "You can hear target's surface thoughts, so long as you touch them.",
+        },
+        {
+            name = "Rat-Tat-Tat",
+            t = "Loudly opens a locked or magically sealed door or chest.",
+        },
+        {
+            name = "Ravenless Message",
+            t = "You send a short message 1 mile that anyone along its path can hear.",
+        },
+        {
+            name = "Reject Unlife",
+            t = "Nearby undead are immobilized for 30 seconds or until you take another action.",
+        },
+        {
+            name = "Remembered Voice",
+            t = "A spot you mark becomes the trigger for a supernatural recording of your voice, delivering a short message of your choice.",
+        },
+        {
+            name = "Reverie",
+            t = "Targets become dazed for a moment, as if lost in daydream.",
+        },
+        {
+            name = "Runic Harm",
+            t = "A rune you draw causes great pain to the reader, who must WIL save or scream until they pass out (1d4 WIL loss). A successful save destroys the rune.",
+        },
+        {
+            name = "Runic Slumber",
+            t = "A rune you draw puts the reader into a magical sleep that lasts 1d6 hours.",
+        },
+        {
+            name = "Safe Haven",
+            t = "You summon a floating, invisible refuge for 8 hours. It fits up to 8 people comfortably.",
+        },
+        {
+            name = "Scintillate",
+            t = "Target must WIL save or their attacks become impaired.",
+        },
+        {
+            name = "Scry Creature",
+            t = "Indicates the precise location of a familiar creature.",
+        },
+        {
+            name = "Scry Object",
+            t = "Indicates the precise location of an object, known or otherwise.",
+        },
+        {
+            name = "Scrying Ward",
+            t = "For 24 hours you become aware of any magical eavesdropping.",
+        },
+        {
+            name = "Sculpt Water",
+            t = "Raise, lower or part nearby water.",
+        },
+        {
+            name = "Secret Attaché",
+            t = "You summon an invisible creature of great power that obeys your every command. Reading from other Spellbooks dispels the creature.",
+        },
+        {
+            name = "Shelter",
+            t = "Creates a standing edifice that can shelter up to 10 creatures, disappearing after 24 hours.",
+        },
+        {
+            name = "Shrinking Cant",
+            t = "A humanoid creature you touch halves in size.",
+        },
+        {
+            name = "Signal",
+            t = "Sends up a flare that can be seen for some distance.",
+        },
+        {
+            name = "Simple Illusion",
+            t = "Creates a simple image with sound. A cursory investigation will reveal the illusory image.",
+        },
+        {
+            name = "Sinister Flame",
+            t = "Target's palms are lined with flames (1d4+1 STR loss) for one minute.",
+        },
+        {
+            name = "Sinister Polymorph",
+            t = "WIL save or target is transformed into a harmless animal.",
+        },
+        {
+            name = "Skillfull Repair",
+            t = "You make minor repairs to a nonliving object.",
+        },
+        {
+            name = "Sky Raft",
+            t = "You summon a 3ft wide floating disk that holds up to 100lbs.",
+        },
+        {
+            name = "Solar Portal",
+            t = "Sends an extraplanar message to all beings that wish to enter your plane. You have no choice which being answers and it holds no loyalty to you or your allies.",
+        },
+        {
+            name = "Song of Repose",
+            t = "Target falls into a deep slumber.",
+        },
+        {
+            name = "Sonic Shattering",
+            t = "A sonic wave causes 1d6 STR loss to susceptible objects or crystalline creatures, ignoring armor.",
+        },
+        {
+            name = "Sorcerer's Lock",
+            t = "Any door (magical or otherwise) is held shut until you leave its vicinity.",
+        },
+        {
+            name = "Soul Annex",
+            t = "Target's spirit is caged within their body and replaced with the caster's. If the body is slain the original soul departs, but the caster must pass a WIL save to return to their body.",
+        },
+        {
+            name = "Steer's Strength",
+            t = "Target's strength triples; unarmed attacks are enhanced.",
+        },
+        {
+            name = "Strength Tap",
+            t = "A target you touch loses 1d6 STR, which is transferred to you (up to your max STR).",
+        },
+        {
+            name = "Stumbling Steps",
+            t = "A target you touch becomes deprived and loses 1 STR.",
+        },
+        {
+            name = "Stupefaction",
+            t = "Target temporarily loses sense of place and time. WIL save to overcome.",
+        },
+        {
+            name = "Sudden Slumber",
+            t = "Target falls asleep for 1d4 hours.",
+        },
+        {
+            name = "Summon Elemental",
+            t = "A being of fire, wire, earth, or wind manifests from available matter to perform a single task for the caster. It follows this command against its will.",
+        },
+        {
+            name = "Sway Will",
+            t = "A target is compelled to follow a stated course of action, without understanding why.",
+        },
+        {
+            name = "Temporary Reprieve",
+            t = "Target regains any lost STR, but loses it again after a few minutes.",
+        },
+        {
+            name = "Terrify",
+            t = "Targets within eyesight must pass a WIL save or flee.",
+        },
+        {
+            name = "Terrifying Illusion",
+            t = "A target is hunted by a terrible creature only they can see. Its attacks do 1d12 damage; on Critical Damage they must pass a WIL save or become catatonic.",
+        },
+        {
+            name = "Thief's Bane",
+            t = "An object appears trapped, even to an experienced thief.",
+        },
+        {
+            name = "Thwart the Elements",
+            t = "Damage from energy blasts are impaired against a target for the next hour.",
+        },
+        {
+            name = "Tongue of the Blue Serpent",
+            t = "Rust-colored, serpentine letters materialize on a surface you choose. Anyone reading these words becomes immobilized unless they succeed a WIL save.",
+        },
+        {
+            name = "Torrential Moat",
+            t = "You summon a powerful wind that deflects arrows, smaller creatures, and noxious gases.",
+        },
+        {
+            name = "Toxic Blast",
+            t = "A small orb of acid deals 1d6 blast damage to a target.",
+        },
+        {
+            name = "Transform Aura",
+            t = "Target's aura is made non-magical or vice-versa.",
+        },
+        {
+            name = "True Name",
+            t = "Determines the properties of a magical item you touch.",
+        },
+        {
+            name = "Trueshift",
+            t = "A willing target takes on a new form (keeping only their WIL), but must pass a WIL save to shift out.",
+        },
+        {
+            name = "Twilight Steed",
+            t = "Summons an arcane steed that never tires, but dissipates within daylight.",
+        },
+        {
+            name = "Ultimate Sacrifice",
+            t = "The book's holder transfer's their life force into a corpse, reviving both body and soul.",
+        },
+        {
+            name = "Uncurse",
+            t = "A person or object you touch is freed from a curse or nefarious spell.",
+        },
+        {
+            name = "Undefinable Target",
+            t = "An ally becomes immune to mundane ranged attacks for one round.",
+        },
+        {
+            name = "Undeniable Courage",
+            t = "Target passes next WIL save and their attacks are enhanced.",
+        },
+        {
+            name = "Unflappable Endurance",
+            t = "Target does not take Fatigue from non-magical activities or become deprived until their next rest.",
+        },
+        {
+            name = "Vermin Plague",
+            t = "Summons a swarm of bats, rats, spiders or similar creatures of your choice. They are harmless but distracting and hold no loyalty towards you or your allies.",
+        },
+        {
+            name = "Vines of Ichor",
+            t = "You spread sticky spiderwebs on the walls, floor and ceilings within a 20ft radius.",
+        },
+        {
+            name = "Warrior's Edge",
+            t = "Target weapon is enhanced, and victim automatically fails a critical damage save.",
+        },
+        {
+            name = "Windborn",
+            t = "You direct a powerful wind in a straight line, strong enough to blow over small boulders.",
+        },
+        {
+            name = "Winter's Woe",
+            t = "An icy storm assails multiple targets, obscuring visibility and making the ground icy and treacherous.",
+        },
+        {
+            name = "Witch Sight",
+            t = "Magical auras become visible to you for one hour.",
+        },
+        {
+            name = "Wizard's Exit",
+            t = "You and and anyone you touch can flee to safety at double speed.",
+        },
+        {
+            name = "Wizard's Grasp",
+            t = "You control a phantasmal hand that can lift up to 5 pounds.",
+        },
+        {
+            name = "Wizard's Haven",
+            t = "A small, walled-in area cannot be scryed.",
+        },
+        {
+            name = "Wizardsniff",
+            t = "You can feel any magic within a 60ft radius.",
+        },
+        {
+            name = "Word of Pain",
+            t = "A single phrase from your lips does 1d12 blast damage. Affected targets are also deafened.",
+        },
+    },
     relics = {
         {
             name = "A Blade Called Hope (d6)",

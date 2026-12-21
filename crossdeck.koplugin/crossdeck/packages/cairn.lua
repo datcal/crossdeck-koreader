@@ -1,31 +1,27 @@
 --[[--
 The Cairn package: Cairn second edition's character, oracle, rules,
-combat, time and pointcrawl region, with the shared Dice.
+combat, time, pointcrawl region with its dungeons, and the run's journal,
+with the shared Dice. Each run is a game of its own (see cairn/run.lua);
+the tools read the one in play as state.cairn.
 Cairn second edition by Yochai Gal (cairnrpg.com), CC BY-SA 4.0.
 --]]--
 
-local function C() return require("crossdeck/cairn/character") end
 local function T() return require("crossdeck/cairn/time") end
-local function R() return require("crossdeck/cairn/region") end
 local function O() return require("crossdeck/cairn/oracle") end
 local function Cb() return require("crossdeck/cairn/combat") end
 
---- The saved Cairn state, each part checked on its own.
-local function load(v)
-    if type(v) ~= "table" then v = {} end
-    if type(v.party) ~= "table" then v.party = {} end
-    local party = {}
-    for _, ch in ipairs(v.party) do
-        if C().valid(ch) and #party < C().PARTY then table.insert(party, ch) end
-    end
-    v.party = party
-    if type(v.current) ~= "number" or v.current < 1 or v.current > #party then v.current = #party > 0 and 1 or 0 end
-    if not O().valid(v.oracle) then v.oracle = O().new() end
-    if not T().valid(v.time) then v.time = T().new() end
-    if v.region ~= nil and not R().valid(v.region) then v.region = nil end
-    if v.region then R().upgrade(v.region) end
-    if not Cb().valid(v.combat) then v.combat = Cb().new() end
-    return v
+local function Run() return require("crossdeck/cairn/run") end
+local function J() return require("crossdeck/cairn/journal") end
+
+--- The runs, as saved (or, from an older CrossDeck, the one game it kept).
+local function load(v, read)
+    return Run().loadList(v, read and read("cairn"))
+end
+
+--- The run in play is what the Cairn tools read, as state.cairn.
+local function attach(s)
+    s.cairn = s.cairn_runs.list[s.cairn_runs.active]
+    J().attach(s.cairn)
 end
 
 local function pc(s)
@@ -36,8 +32,9 @@ end
 return {
     id = "cairn",
     title = "Cairn",
-    about = "Cairn 2e: character, oracle, rules, combat, time, region.",
-    tools = { "cairn_character", "cairn_oracle", "cairn_rules", "dice", "cairn_combat", "cairn_time", "cairn_map" },
+    about = "Cairn 2e: runs, characters, oracle, combat, regions, dungeons.",
+    tools = { "cairn_character", "cairn_oracle", "cairn_rules", "dice", "cairn_combat", "cairn_time", "cairn_map",
+              "cairn_journal" },
     own = {
         {
             id = "cairn_character", title = "Character", module = "crossdeck/cairn/characterscreen",
@@ -99,22 +96,38 @@ return {
             id = "cairn_map", title = "Region", module = "crossdeck/cairn/regionscreen",
             event = "CrossDeckCairnRegion",
             status = function(s)
-                local g = s.cairn.region
+                local g = Run().region(s.cairn)
                 if not g then return "Draw a region" end
+                local Dg = require("crossdeck/cairn/dungeon")
+                local d = Dg.current(s.cairn)
+                if d then return "Room " .. d.at .. ", " .. g.points[s.cairn.inside].name end
                 return g.points[g.at].name
             end,
             picture = function(c, s, x, y, size)
-                require("crossdeck/cairn/regionscreen").thumbnail(c, s.cairn.region, x, y, size)
+                require("crossdeck/cairn/regionscreen").thumbnail(c, Run().region(s.cairn), x, y, size)
+            end,
+        },
+        {
+            id = "cairn_journal", title = "Journal", module = "crossdeck/cairn/journalscreen",
+            event = "CrossDeckCairnJournal",
+            status = function(s) return s.cairn.name end,
+            picture = function(c, s, x, y, size)
+                c:icon("cairn/journal", x + size * 0.1, y + size * 0.08, size * 0.8, size * 0.8)
             end,
         },
     },
     state = {
-        { key = "cairn", load = load },
+        { key = "cairn_runs", load = load, replaces = "cairn" },
     },
-    -- The menu's RESET: every character, reading, day, region and fight goes.
-    resetText = "Every character, oracle reading, day, region and fight is gone. Dice are shared with Standalone and stay.",
-    reset = function(s) s.cairn = load(nil) end,
+    attach = attach,
+    -- The menu's RESET: the run in play starts over (other runs stay).
+    resetText = "The run in play starts over: its party, readings, days, regions, dungeons, fight and journal go. Other runs and the shared Dice stay.",
+    reset = function(s)
+        local runs = s.cairn_runs
+        runs.list[runs.active] = Run().new(s.cairn.name)
+        attach(s)
+    end,
     credits = [[
 Cairn
-Cairn second edition by Yochai Gal (cairnrpg.com, github.com/yochaigal/cairn), CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). The Cairn package's backgrounds, traits, bonds, omens, tables, spellbooks, relics and rules are taken from its text, lightly reformatted to fit the screen; that adaptation, and the files that hold it, are shared under the same licence. The Region map follows its Setting Seeds and Wilderness Exploration; getting lost costs the watch it takes to find the way again; the weather's toll is taken in watches; exploring finds hidden paths on the Die of Fate's 4 or more; a group's morale is saved once, on its best WIL.]],
+Cairn second edition by Yochai Gal (cairnrpg.com, github.com/yochaigal/cairn), CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). The Cairn package's backgrounds, traits, bonds, omens, tables, bestiary, spellbooks, relics and rules are taken from its text, and 216 more spells from the site's More Spellbooks, lightly reformatted to fit the screen; that adaptation, and the files that hold it, are shared under the same licence. Regions follow its Setting Seeds and Wilderness Exploration, dungeons its Dungeon Seeds and Dungeon Exploration. The plugin's own choices: the weather's toll is taken in watches; exploring finds hidden paths, a new place or a way out on the Die of Fate's 4 or more; a region holds up to 16 places; getting lost costs the watch it takes to find the way again; a group's morale is saved once, on its best WIL; a sprung trap deals d6 to STR or DEX.]],
 }

@@ -53,20 +53,121 @@ function C.generate(rng)
     ch.hp = dice(rng, 1, 6)
     ch.maxhp = ch.hp
     for i, t in ipairs(D.traits) do ch.traits[i] = rng(#t.rows) + 1 end
-    for _, g in ipairs(b.gear) do table.insert(ch.items, item(g.t, g.b, g.p)) end
+    for i, t in ipairs(b.tables) do ch.picks[i] = rng(#t.rows) + 1 end
+    ch.items = C.gear(bi, ch.picks)
+    return ch
+end
+
+-- "Take the Read Mind Spellbook" / "a Spellbook of Control Plants" /
+-- "a Scroll of Mirrorwalk": the spell's name in a background's text.
+local function spellIn(text, what)
+    return text:match(what .. " of ([%u][%w'%-]*%s?[%u]?[%w'%-]*)")
+        or text:match(what:lower() .. " of ([%u][%w'%-]*%s?[%u]?[%w'%-]*)")
+        or text:match("([%u][%w'%-]*%s?[%u]?[%w'%-]*) " .. what)
+end
+
+--- A background's gear with what its two tables gave (`picks`).
+function C.gear(bi, picks)
+    local b = D.backgrounds[bi]
+    local items = {}
+    for _, g in ipairs(b.gear) do table.insert(items, item(g.t, g.b, g.p)) end
     for i, t in ipairs(b.tables) do
-        local r = rng(#t.rows) + 1
-        ch.picks[i] = r
-        local row = t.rows[r]
-        if row.item then
+        local row = t.rows[picks[i] or 1]
+        if row and row.item then
             -- "Catring: 2 charges. Climb up walls..." stays whole, so the slot says what it does.
             local petty = row.t:lower():find("petty", 1, true) ~= nil
-            table.insert(ch.items, item(row.item, false, petty))
-        else
-            for _, name in ipairs(row.items or {}) do table.insert(ch.items, item(name)) end
+            table.insert(items, item(row.item, false, petty))
+        elseif row then
+            for _, name in ipairs(row.items or {}) do
+                if name == "Spellbook" or name == "Scroll" then
+                    local sp = spellIn(row.t, name)
+                    if sp then sp = sp:gsub("^The ", ""):gsub("%s+$", "") end
+                    table.insert(items, item(sp and (name .. ": " .. sp) or name, false, name == "Scroll"))
+                else
+                    table.insert(items, item(name))
+                end
+            end
         end
     end
-    return ch
+    return items
+end
+
+-- ---- magic ----------------------------------------------------------------------------
+
+--- A spell by name, from the Warden's Guide's 100 or the site's More
+-- Spellbooks: { name, t }.
+function C.spell(name)
+    if not name then return nil end
+    local key = name:lower():gsub("^%s+", ""):gsub("%s+$", "")
+    for _, list in ipairs({ D.spells, D.moreSpells or {} }) do
+        for _, sp in ipairs(list) do
+            if sp.name:lower() == key then return sp end
+        end
+    end
+end
+
+--- Whether an item is a spellbook or a scroll, and the spell's name in it
+-- ("Spellbook: Read Mind", "Spellbook (Thicket: ...)").
+function C.magic(it)
+    local kind, rest = it.t:match("^(Spellbook)(.*)$")
+    if not kind then kind, rest = it.t:match("^(Scroll)(.*)$") end
+    if not kind then return nil end
+    local name = rest:match("^:%s*(.+)$") or rest:match("^%s*%(([^:]+):") or rest:match("^ of (.+)$")
+    return kind:lower(), name
+end
+
+--- The spell an item holds and what it does, as text.
+function C.spellText(it, ch)
+    local kind, name = C.magic(it)
+    if not kind then return "" end
+    local sp = C.spell(name)
+    if sp then return sp.name .. ": " .. sp.t end
+    local inner = it.t:match("%((.+)%)$")
+    if inner then return inner end
+    -- The background's table said what it is.
+    if ch then
+        local b = C.background(ch)
+        for i, t in ipairs(b.tables) do
+            local row = t.rows[ch.picks[i] or 1]
+            if row and row.t:find(kind == "scroll" and "Scroll" or "Spellbook", 1, true) then return row.t end
+        end
+    end
+    return name or ""
+end
+
+--- Casts the spell in item i: a spellbook adds a Fatigue (or must make
+-- room for one), a scroll is gone after. In danger or deprived, a WIL save
+-- first (`danger`). Returns a line.
+function C.cast(ch, i, danger, rng)
+    local it = ch.items[i]
+    local kind, name = C.magic(it)
+    if not kind then return nil end
+    local spell = name or "a spell"
+    local line
+    if kind == "scroll" then
+        table.remove(ch.items, i)
+        line = ch.name .. " reads " .. spell .. " from a scroll, and the scroll crumbles."
+    elseif C.addFatigue(ch, 1) then
+        line = ch.name .. " casts " .. spell .. " and adds a Fatigue."
+    else
+        line = ch.name .. " casts " .. spell .. ", but has no room for the Fatigue: drop an item for it."
+    end
+    if danger then
+        local ok, r = C.save(ch, "wil", rng)
+        line = line .. string.format(" WIL save %d: %s.", r, ok and "it works" or "it goes wrong (the Warden says how)")
+    end
+    require("crossdeck/cairn/journal").add(line, "magic")
+    return line
+end
+
+--- A spellbook item for spell `sp`.
+function C.spellbook(sp) return item("Spellbook: " .. sp.name) end
+
+--- A random spell: from the Warden's Guide's d100, or the site's d666.
+function C.randomSpell(rng, more)
+    rng = rng or C.defaultRng
+    local list = more and D.moreSpells or D.spells
+    return list[rng(#list) + 1]
 end
 
 function C.background(ch) return D.backgrounds[ch.bg] or D.backgrounds[1] end
@@ -121,6 +222,7 @@ function C.save(ch, attr, rng)
     local r = rng(20) + 1
     local ok = r == 1 or (r ~= 20 and r <= ch[attr])
     ch.last = { a = attr, r = r, v = ch[attr], ok = ok }
+    require("crossdeck/cairn/journal").add(ch.name .. ": " .. C.lastLine(ch), "character")
     return ok, r
 end
 

@@ -3,11 +3,13 @@ A Cairn character sheet: name and gold, background and age (tap for the
 whole story: traits, what the background's tables gave, bond and omen),
 STR, DEX, WIL and HP (tap an attribute to save against it, tap HP to rest;
 - and + change them, the "of" line their maximum), the save just rolled,
-then the ten inventory slots with Fatigue. Up to four characters: the
-switch in the header goes from one to the next.
+then the ten inventory slots with Fatigue (tap a spellbook to cast it).
+Up to four characters: the switch in the header goes from one to the
+next. NEW rolls one up or opens the creation screen.
 --]]--
 
 local C = require("crossdeck/cairn/character")
+local J = require("crossdeck/cairn/journal")
 local UI = require("crossdeck/ui")
 local UIManager = require("ui/uimanager")
 
@@ -68,28 +70,65 @@ end
 
 function Screen:newCharacter()
     local p = self:party()
-    local function add()
-        table.insert(p.party, C.generate())
+    -- How the new one is made: rolled, or on the creation screen.
+    local function make(place)
+        choose("A new character", {
+            { { "Roll one up", function() place(C.generate()) end } },
+            { { "Make your own", function()
+                UIManager:show(require("crossdeck/cairn/creatorscreen"):new{ done = place }, "ui")
+            end } },
+            { { "Cancel" } },
+        })
+    end
+    local function add(ch)
+        table.insert(p.party, ch)
         p.current = #p.party
+        J.add(ch.name .. ", " .. C.background(ch).name .. ", joins the party.", "character")
         self:changed()
     end
-    local function replace()
-        p.party[p.current] = C.generate()
+    local function replace(ch)
+        J.add(ch.name .. ", " .. C.background(ch).name .. ", takes " .. self:pc().name .. "'s place.", "character")
+        p.party[p.current] = ch
         self:changed()
     end
-    if #p.party == 0 then return add() end
+    if #p.party == 0 then return make(add) end
     local rows = {}
-    if #p.party < C.PARTY then table.insert(rows, { { "Add one to the party", add } }) end
-    table.insert(rows, { { "Replace " .. self:pc().name, replace } })
+    if #p.party < C.PARTY then table.insert(rows, { { "Add one to the party", function() make(add) end } }) end
+    table.insert(rows, { { "Replace " .. self:pc().name, function() make(replace) end } })
     if #p.party > 1 then
         table.insert(rows, { { "Remove " .. self:pc().name, function()
+            J.add(self:pc().name .. " leaves the party.", "character")
             table.remove(p.party, p.current)
             p.current = math.max(1, math.min(p.current, #p.party))
             self:changed()
         end } })
     end
     table.insert(rows, { { "Cancel" } })
-    choose("A new character", rows)
+    choose("Characters", rows)
+end
+
+-- A spellbook or scroll: read what it does, or cast it.
+function Screen:magicDialog(slot)
+    local ch = self:pc()
+    local it = ch.items[slot.i]
+    local kind = C.magic(it)
+    local function cast(danger)
+        local line = C.cast(ch, slot.i, danger)
+        self.note = line
+        self:changed()
+    end
+    local rows = {
+        { { "Cast it", function() cast(false) end } },
+        { { "Cast in danger or deprived (WIL save)", function() cast(true) end } },
+        { { "Read what it does", function()
+            local TextViewer = require("ui/widget/textviewer")
+            UIManager:show(TextViewer:new{ title = it.t, text = C.spellText(it, ch) .. "\n\n" ..
+                (kind == "scroll" and "A scroll is petty, adds no Fatigue, and is gone once read."
+                    or "Casting means holding the book in both hands and reading it aloud, then adding a Fatigue. With time and safety, the spell can be enhanced at no cost.") })
+        end } },
+        { { "Drop it", function() table.remove(ch.items, slot.i) self:changed() end }, { "Close" } },
+    }
+    choose(it.t, rows)
 end
 
 function Screen:story()
@@ -128,10 +167,16 @@ function Screen:slotDialog(slot)
                     if t ~= "" then table.insert(ch.items, { t = t }) self:changed() end
                 end)
             end }, { "Add Fatigue", function() C.addFatigue(ch, 1) self:changed() end } },
+            { { "A random spellbook (d100)", function()
+                table.insert(ch.items, C.spellbook(C.randomSpell(nil, false))) self:changed()
+            end }, { "A random spellbook (d666)", function()
+                table.insert(ch.items, C.spellbook(C.randomSpell(nil, true))) self:changed()
+            end } },
             { { "Close" } },
         })
     end
     local it = ch.items[slot.i]
+    if C.magic(it) then return self:magicDialog(slot) end
     local rows = {}
     local uses = C.uses(it)
     if uses then
@@ -167,6 +212,7 @@ local function statBox(self, c, x, y, w, h, what)
     c:hot(x, y, w, 28 + valH, function()
         if what == "hp" then
             C.rest(ch)
+            J.add(ch.name .. " rests: HP " .. ch.hp .. "/" .. ch.maxhp .. ".", "character")
         else
             C.save(ch, what)
         end
@@ -197,7 +243,7 @@ function Screen:draw(c)
     if not ch then
         c:text(0, 200, W, 60, "No character yet", UI.DISPLAY)
         c:para(m + 20, 270, W - 2 * m - 40, 120,
-            "NEW rolls one up the Cairn way: a background with its name and gear, STR, DEX and WIL, Hit Protection, traits, a bond and an omen.",
+            "NEW rolls one up the Cairn way, or lets you make your own: a background with its name and gear, STR, DEX and WIL, Hit Protection, traits, a bond, an omen and any spellbooks.",
             UI.BUTTON, { align = "center" })
         UI.bottomBar(c, nil, nil, "NEW", function() self:newCharacter() end, true)
         return
@@ -232,7 +278,8 @@ function Screen:draw(c)
         statBox(self, c, m + (i - 1) * (bw + gap), y, bw, bh, what)
     end
     y = y + bh + 8
-    local last = C.lastLine(ch)
+    local last = self.note or C.lastLine(ch)
+    self.note = nil
     c:text(m, y, W - 2 * m, 28, last, c:fit(last, W - 2 * m, { UI.UI, UI.BUTTON }),
         { regular = ch.last == nil })
     y = y + 36

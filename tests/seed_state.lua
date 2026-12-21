@@ -1,7 +1,8 @@
 -- Writes a busy CrossDeck state for screenshots: twelve rolled dice and an
 -- oracle log ending on a long reading. With "cairn" after OUT, the menu shows
 -- the Cairn package, with a party of three, readings, a day on the road, a
--- region partly walked and a fight. Usage: luajit tests/seed_state.lua OUT [cairn]
+-- region partly walked, a fight and a journal ("cairn dungeon": inside a
+-- dungeon too). Usage: luajit tests/seed_state.lua OUT [cairn [dungeon]]
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -60,17 +61,23 @@ if arg[2] == "cairn" then
     local O = require("crossdeck/cairn/oracle")
     local R = require("crossdeck/cairn/region")
     local A = require("crossdeck/cairn/actions")
-    local cairn = require("crossdeck/packages/cairn").state[1].load(nil)
+    local J = require("crossdeck/cairn/journal")
+    local Run = require("crossdeck/cairn/run")
+    local cairn = Run.new("The Ashen Road")
+    J.attach(cairn)
     math.randomseed(11)
     for _ = 1, 3 do table.insert(cairn.party, C.generate()) end
     local hero = cairn.party[1]
+    table.insert(cairn.party[2].items, C.spellbook(C.randomSpell(nil, true)))
     C.save(hero, "dex")
     C.addFatigue(hero, 1)
-    cairn.region = R.new()
+    J.add("The party meets at the crossroads inn, hired to find the lost caravan.", "note")
+    A.newRegion(cairn)
     cairn.time.season = 3
     A.makeCamp(cairn)
+    local g = Run.region(cairn)
+    for _ = 1, 3 do R.grow(g) end
     for _ = 1, 2 do
-        local g = cairn.region
         for j = 1, #g.points do
             if j ~= g.at and R.route(g, j) and not g.points[j].visited then
                 A.travel(cairn, j)
@@ -90,7 +97,25 @@ if arg[2] == "cairn" then
     Cb.nextRound(cb)
     Cb.pcAttack(cb, hero, Cb.weapons(hero)[1], nil, 1)
     Cb.foeAttack(cb, 3, 1, cairn.party, cairn.party[2])
-    state.package, state.cairn = "cairn", cairn
+    -- A second run, to show there can be several.
+    local other = Run.new("Winter in the Fens")
+    state.package = "cairn"
+    state.cairn_runs = { list = { cairn, other }, active = 1 }
+    -- With "dungeon": the party stands in a dungeon, a few rooms in.
+    if arg[3] == "dungeon" then
+        local Dg = require("crossdeck/cairn/dungeon")
+        g.points[g.at].type = "dungeon"
+        Dg.enter(cairn)
+        Dg.light(cairn)
+        local d = Dg.current(cairn)
+        for _ = 1, 3 do
+            for _, q in ipairs(d.paths) do
+                local j = q.a == d.at and q.b or q.b == d.at and q.a or nil
+                if j and Dg.known(q) and not d.rooms[j].visited then Dg.move(cairn, j) break end
+            end
+        end
+        Dg.search(cairn)
+    end
 end
 local f = assert(io.open(arg[1], "w"))
 f:write("return " .. dump(state, "") .. "\n")
