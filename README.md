@@ -78,7 +78,15 @@ deletes them.
   ("Rations (3 uses)": the last use drops it). Petty items take no slot:
   the line under the slots lists them, tap it to use, cast or drop one.
   Fatigue with no free slot drops the last item carried, and ten full
-  slots take HP to 0. Tap a spellbook to read or
+  slots take HP to 0 (from creation on too: a few backgrounds start that
+  way until something is left behind); no one carries more than ten.
+  Mounts and carts ("Horse (+4 slots)", the Outrider's horse) take no slot
+  and carry more: what would fill the last slot goes on them, shown on a
+  line under the slots; they eat at camp (Animal Feed, else a ration).
+  Tap the gold for the **Marketplace** (Cairn's prices: armor, weapons,
+  transport, rations, gear; a room at an inn is a night's rest) or to
+  hire a **hireling** (3d6, 1d6 HP, paid each new day by the richest of
+  the party). Tap a spellbook to read or
   cast it (a Fatigue; a WIL save in danger); an empty slot takes a random
   spellbook. The sheet says when a character is deprived (and why: no
   sleep, hunger), panicked or dying; the HP maximum's dialog calms panic
@@ -98,9 +106,14 @@ deletes them.
   PC taken to exactly 0 HP gets the Scar for it, its rolls made (or kept
   until they recover); foes check morale on WIL at
   their first casualty and when half are down, a lone foe once at 0 HP.
-  When several PCs hit one foe in a round only the highest roll counts.
+  When several PCs hit one foe in a round only the highest roll counts (a
+  higher one takes the lower one's place). A PC can **retreat** (a DEX
+  save; away, foes no longer reach them), check **panic** when surrounded
+  or facing a great fear (a WIL save or 0 HP, attacks impaired), and calm
+  down again (a WIL save as the action).
   Detachments are hit impaired and strike enhanced, at everyone; four or
-  more Bandits fight as one, with their leader. A new encounter after a
+  more Bandits fight as one, with their leader: if the leader dies, the
+  others flee. A new encounter after a
   fight is over starts a new fight; the dying stay dying until tended.
 - **Encounters**: in Cairn an encounter is not automatically a fight.
   Whenever one happens (an Encounter from the wilderness event of a watch:
@@ -133,9 +146,11 @@ deletes them.
   path shows from the start; what a point is shows once you have been
   there. Each point takes a note. The Wilderness Actions take a watch each
   and move the Time tool on: TRAVEL (the weather and getting lost can make
-  it longer, and a new day on the road brings its own weather; catastrophic
-  weather stops it), EXPLORE, SUPPLY (forage for
-  rations) and CAMP. Every region has a **way out (») on each of its four
+  it longer, and a new day on the road brings its own weather; in
+  unpleasant or inclement weather the party chooses a Fatigue each or a
+  watch more; catastrophic weather stops it), EXPLORE, SUPPLY (forage for
+  rations), CAMP, and at a settlement MARKET (a watch, then the
+  Marketplace). Every region has a **way out (») on each of its four
   sides** from the start: go to the place next to one and TRAVEL there, and
   the party crosses into the next region that way (drawn the first time,
   with a way back and its own ways out on the other sides), so you can walk
@@ -149,7 +164,8 @@ deletes them.
   Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
   room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
   for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
-  a lantern (a use of an Oil Can) or a candle helmet; moving in the dark,
+  a lantern (a use of an Oil Can) or a candle helmet, PUT OUT the light
+  (it burns until put out or blown out); moving in the dark,
   each saves on WIL or panics (0 HP, impaired, no first round) until a
   light is lit. A conditional way takes a turn to get through the first
   time; a climb needs rope, a narrow gap lets nothing bulky by;
@@ -232,7 +248,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.6.1.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.7.0.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:

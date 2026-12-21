@@ -85,7 +85,9 @@ for seed = 1, 300 do
     local ch = C.generate()
     assert(C.valid(ch))
     for _, a in ipairs(C.ATTRS) do assert(ch[a] >= 3 and ch[a] <= 18 and ch[a] == ch["max" .. a]) end
-    local hp = ch.hp - (ch.hpBonus or 0)
+    local hp = ch.maxhp - (ch.hpBonus or 0)
+    -- Ten slots filled from the start: 0 HP (Character Creation).
+    assert(ch.hp == (C.full(ch) and 0 or ch.maxhp))
     assert(hp >= 1 and hp <= 6 and ch.age >= 12 and ch.age <= 50 and ch.gold >= 3 and ch.finished)
     assert(C.armor(ch) <= C.MAX_ARMOR)
     local slots = C.slots(ch)
@@ -312,9 +314,13 @@ local fed = C.generate(fixed({ 4 }))
 fed.fatigue, fed.hp = 2, 0
 local lines = C.makeCamp({ fed, camper })
 assert(fed.fatigue == 0 and fed.hp == fed.maxhp and not fed.deprived and camper.deprived and #lines == 2)
--- Supply: 1d4 for one, 1d6 for two; rations go where there is room.
+-- Supply: 1d4 for one, 1d6 for two; rations go where there is room, but
+-- not into the tenth slot (a full inventory is 0 HP): nine used, none taken.
 local die, n, carried = C.supply({ fed }, fixed({ 3 }))
-assert(die == 4 and n == 4 and carried == 1, "one free slot")
+assert(die == 4 and n == 4 and carried == 0, "no slot but the last")
+fed.items[#fed.items] = nil
+die, n, carried = C.supply({ fed }, fixed({ 3 }))
+assert(carried == 1 and not C.full(fed), "one free slot")
 -- Wilderness actions move time on, and write the journal.
 math.randomseed(3)
 local A = require("crossdeck/cairn/actions")
@@ -670,7 +676,8 @@ do
     assert(sword and sword.b and d10 == 10, "Long Sword (d10, bulky)")
     local hp, gold = ks.maxhp, ks.gold
     C.finish(ks, fixed({ 3 }))
-    assert(ks.hpBonus == 4 and ks.maxhp == hp + 4 and ks.hp == ks.maxhp)
+    -- With the bond's Single Gem the ten slots are full: 0 HP until something goes.
+    assert(ks.hpBonus == 4 and ks.maxhp == hp + 4 and C.full(ks) and ks.hp == 0)
     ks.picks = { 1, 1 }
     ks.finished, ks.hpBonus = nil, nil
     gold = ks.gold
@@ -887,6 +894,156 @@ do
     br.encounter = { foe = "Bandit", count = 4, reaction = "Hostile" }
     local _, foes = E.fight(br)
     assert(#foes == 2 and foes[1].detachment and foes[1].name == "Bandits (4)" and foes[2].wil == 13)
+end
+
+-- ---- What the audit left open --------------------------------------------------------
+
+-- The Roc, named by the bestiary's categories, comes from Cairn's monsters.
+assert(B.find("Roc") and B.find("Roc").hp == 15 and B.find("Roc").groups[1] == "Avian")
+
+-- Mounts carry: the Outrider's horse is no item in a slot, it adds its slots.
+do
+    local o = C.generate(fixed({ 16 }), true) -- Outrider, raw
+    assert(C.background(o).name == "Outrider")
+    o.picks = { 1, 1 }
+    o.items = C.gear(o.bg, o.picks)
+    local horse
+    for _, it in ipairs(o.items) do if it.t:find("^Heavy Destrier") then horse = it end end
+    assert(horse and horse.t == "Heavy Destrier (+2 slots)" and C.carries(horse) == 2 and C.animal(horse))
+    local _, used, loaded, extra = C.slots(o)
+    assert(used == 9 and #loaded == 0 and extra == 2 and not C.full(o))
+    -- A tenth slot's worth goes on the horse, not onto the character.
+    assert(C.addItem(o, { t = "Rope (25ft)" }) and not C.full(o))
+    _, used, loaded = C.slots(o)
+    assert(used == 9 and #loaded == 1)
+    assert(C.addItem(o, { t = "Pole (10ft)" }) and not C.full(o))
+    -- The horse is full: the next fills the tenth slot (0 HP), then no more.
+    o.hp = 3
+    local ok, zero = C.addItem(o, { t = "Chain (10ft)" })
+    assert(ok and zero and o.hp == 0 and C.full(o))
+    assert(not C.addItem(o, { t = "Net" }), "a character cannot fill more than ten")
+    -- A saved horse from before keeps its slots.
+    local old = C.generate(fixed({ 4 }))
+    old.items = { { t = "Stray Fogger" } }
+    assert(C.repair(old) and old.items[1].t == "Stray Fogger (+2 slots)")
+    -- The donkey pulling the wagon gives only +2.
+    local bk = { items = { { t = "burial wagon (+6 slots, slow)" }, { t = "donkey (+4 slots, only +2 slots if pulling wagon)" } }, fatigue = 0 }
+    assert(select(4, C.slots(bk)) == 8 and not C.animal(bk.items[1]) and C.animal(bk.items[2]))
+end
+
+-- The creator shows what DONE adds: the tables' and the bond's gold, the extra HP.
+do
+    local ks = C.generate(fixed({ 13 }), true) -- Kettlewright, raw
+    ks.picks, ks.bond = { 5, 1 }, 2
+    local ex = C.extras(ks)
+    assert(ex.hp == 4 and ex.gold == 20 and ex.items[1].t:find("^Strange Compass"))
+    ks.picks = { 1, 1 }
+    assert(C.extras(ks).gold == 60 and not C.extras(ks).hp)
+    C.finish(ks)
+    assert(C.extras(ks).gold == 0 and #C.extras(ks).items == 0, "nothing more once finished")
+end
+
+-- Make Camp: mounts eat too, Animal Feed first.
+do
+    local o = C.generate(fixed({ 4 }))
+    o.items = { { t = "Rations (3 uses)" }, { t = "Horse (+4 slots)" }, { t = "Animal Feed (3 uses, bulky)", b = true } }
+    local lines = C.makeCamp({ o })
+    assert(lines[2]:find("Horse eats feed") and o.items[1].t == "Rations (2 uses)" and o.items[3].t:find("2 uses"))
+    o.items[3] = nil
+    lines = C.makeCamp({ o })
+    assert(lines[2]:find("eats a ration") and not C.find(o, "Ration"))
+    lines = C.makeCamp({ o })
+    assert(lines[2]:find("goes hungry"))
+end
+
+-- The Marketplace: items to carry, rooms to rest, hirelings by the day.
+do
+    local sec = function(name) for _, x in ipairs(D.marketplace) do if x.name:find("^" .. name) then return x end end end
+    local row = function(x, t) for _, r in ipairs(x.rows) do if r.t:find(t, 1, true) == 1 then return r end end end
+    assert(#D.marketplace == 6 and row(sec("Upkeep"), "Rations").gp == 10)
+    local b = C.generate(fixed({ 4 }))
+    b.gold = 25
+    b.items = { { t = "Torch (3 uses)" } }
+    assert(C.buy(b, sec("Upkeep"), row(sec("Upkeep"), "Rations")) and b.gold == 15 and C.find(b, "Ration"))
+    assert(not C.buy(b, sec("Armor"), row(sec("Armor"), "Plate")), "too dear")
+    local plate = C.marketItem(row(sec("Armor"), "Chainmail"))
+    assert(plate.b and C.marketItem(row(sec("Gear"), "Chalk")).p)
+    b.fatigue, b.hp, b.deprived = 2, 0, true
+    b.gold = 10
+    assert(C.buy(b, sec("Upkeep"), row(sec("Upkeep"), "Room & Board")) and b.fatigue == 0 and b.hp == b.maxhp
+        and not b.deprived and b.gold == 0)
+    local h = C.hire("Bodyguard", 10, fixed({}))
+    assert(C.valid(h) and h.hire.role == "Bodyguard" and #h.items == 1 and C.find(h, "Ration"))
+    b.gold = 15
+    local paid = C.payWages({ b, h })
+    assert(paid[1]:find("pays") and b.gold == 5 and h.gold == 10)
+    paid = C.payWages({ b, h })
+    assert(paid[1]:find("no one can pay") and h.hire.unpaid == 1)
+end
+
+-- The Mischievous Spirit absorbs one Fatigue a day.
+do
+    local sp = C.generate(fixed({ 4 }))
+    sp.items = { { t = "Mischievous Spirit" } }
+    J.run = nil
+    assert(C.tire(sp):find("absorbs") and sp.fatigue == 0)
+    assert(C.tire(sp) and sp.fatigue == 1)
+end
+
+-- Weather: Unpleasant or Inclement costs a Fatigue or a watch, as the party chooses.
+assert(A.weatherToll("Unpleasant", 1, false) == 1 and select(2, A.weatherToll("Unpleasant", 1, false)) == false)
+assert(A.weatherToll("Inclement", 1, false, "fatigue") == 1 and select(2, A.weatherToll("Inclement", 1, false, "fatigue")))
+assert(A.weatherToll("Unpleasant", 1, false, "fatigue") == 0)
+
+-- Combat: the highest roll on a foe replaces the lower; the Bandit leader's fall routs the rest;
+-- retreat and panic.
+do
+    local cb5 = Cb.new()
+    local ogre = Cb.addCustom(cb5, "Ogre", 4, 0, 12, 10)
+    cb5.round = 2
+    local a, b2 = C.generate(fixed({ 4 })), C.generate(fixed({ 4 }))
+    Cb.pcAttack(cb5, a, { name = "Axe", dice = { 8 } }, nil, 1, fixed({ 5, 0 })) -- 6: 4 HP, 2 STR, save
+    assert(ogre.hp == 0 and ogre.str == 10)
+    Cb.pcAttack(cb5, b2, { name = "Maul", dice = { 10 } }, nil, 1, fixed({ 7, 0 })) -- 8 in its place: 4 STR
+    assert(ogre.hp == 0 and ogre.str == 8, "the 8 takes the 6's place: one hit of 8")
+    local cb6 = Cb.new()
+    Cb.addFoe(cb6, { name = "Goblin", hp = 4, armor = 0, str = 8, dex = 12, wil = 3,
+                     attacks = { { name = "spear", dice = { 6 } } } })
+    Cb.addFoe(cb6, { name = "Bandits (5)", band = "B", detachment = true, hp = 4, armor = 1, str = 12, dex = 12, wil = 9,
+                     attacks = { { name = "short sword", dice = { 6 } } } })
+    Cb.addFoe(cb6, { name = "Bandit leader", band = "B", leader = true, hp = 1, armor = 0, str = 1, dex = 12, wil = 13,
+                     attacks = { { name = "long sword", dice = { 10 } } } })
+    cb6.round = 2
+    Cb.pcAttack(cb6, a, { name = "Axe", dice = { 8 } }, nil, 3, fixed({ 7 }))
+    assert(cb6.foes[3].state == "dead" and cb6.foes[2].state == "fled" and cb6.log[#cb6.log]:find("flee"))
+    assert(cb6.foes[1].state == "fighting", "the goblin is no bandit")
+    local party = { a, b2 }
+    a.dex, a.wil = 10, 10
+    Cb.retreat(cb6, 1, a, fixed({ 15 }))
+    assert(not Cb.away(cb6, 1))
+    Cb.retreat(cb6, 1, a, fixed({ 2 }))
+    assert(Cb.away(cb6, 1) and not Cb.canAct(cb6, 1, a))
+    local cb7 = Cb.new()
+    Cb.addCustom(cb7, "Wolf", 3, 0, 8, 6)
+    cb7.round = 2
+    Cb.foeAttack(cb7, 1, 1, party, a, nil, fixed({ 5 }))
+    a.hp = 4
+    Cb.retreat(cb7, 1, a, fixed({ 0 }))
+    local before = a.hp
+    Cb.foeAttack(cb7, 1, 1, party, a, nil, fixed({ 5 }))
+    assert(a.hp == before, "one who got away is not attacked")
+    Cb.panic(cb7, b2, "surrounded by enemies", fixed({ 19 }))
+    assert(b2.panicked and b2.hp == 0)
+    Cb.calm(cb7, b2, fixed({ 0 }))
+    assert(not b2.panicked)
+end
+
+-- Light: put out by the party, relit with LIGHT; the market in a settlement.
+do
+    local lr2 = Run.new("Lights")
+    J.attach(lr2)
+    lr2.party = { C.generate(fixed({ 4 })) }
+    assert(not A.resupply(lr2) and not A.atSettlement(lr2))
 end
 
 -- Rules: every section has text.

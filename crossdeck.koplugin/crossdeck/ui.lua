@@ -539,8 +539,12 @@ function UI.bottomBar(c, left, leftFn, right, rightFn, rightOn)
     c:stroke(m, y, bw, UI.BAR_H, 2, UI.BLACK, 10)
     c:text(m, y - 2, bw, UI.BAR_H, "‹", UI.DISPLAY)
     c:hot(m, y, bw, UI.BAR_H, function() c:onClose() end)
-    if left then
+    if left and leftFn then
         UI.key(c, m + bw + gap, y, kw, UI.BAR_H, left, false, leftFn, { UI.UI, UI.BUTTON })
+    elseif left then
+        -- Not now: a grey outline, no tap.
+        c:stroke(m + bw + gap, y, kw, UI.BAR_H, 2, UI.GREY, 10)
+        c:text(m + bw + gap, y, kw, UI.BAR_H, left, c:fit(left, kw - 10, { UI.UI, UI.BUTTON }), { color = UI.GREY })
     end
     if right then
         local x = m + bw + 2 * gap + kw

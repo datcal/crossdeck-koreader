@@ -342,6 +342,23 @@ def reactions():
     return [clean(c) for c in t["head"]], [clean(c) for c in t["rows"][0]]
 
 
+# ---- the Marketplace -----------------------------------------------------------------
+
+def marketplace():
+    """The Player's Guide's Marketplace: each table (Armor, Weapons, Transport,
+    Upkeep & Recovery, Hirelings, Gear) with its rows' names and costs in gp."""
+    text = read("players-guide", "marketplace.md")
+    out = []
+    for m in re.finditer(r"^## (.+)\n((?:(?!^## ).*\n?)*)", text, re.M):
+        rows = []
+        for r in tables(m.group(2))[0]["rows"]:
+            cost = re.match(r"\d+", clean(r[1]))
+            if cost:
+                rows.append({"t": re.sub(r"\s+", " ", clean(r[0])), "gp": int(cost.group(0))})
+        out.append({"name": clean(m.group(1)), "rows": rows})
+    return out
+
+
 # ---- the bestiary -------------------------------------------------------------------
 
 def split_top(s, seps=(",",)):
@@ -370,11 +387,26 @@ def monsters():
         for name in clean(r[2]).split(","):
             groups.setdefault(name.strip(), []).append(clean(r[1]))
     out = []
+    entries = []
     for m in re.finditer(r"^## (.+)\n((?:(?!^## ).*\n?)*)", text, re.M):
         name = clean(m.group(1))
-        if name == "Monster Categories":
-            continue
-        body = [l for l in m.group(2).split("\n") if l.strip()]
+        if name != "Monster Categories":
+            entries.append((name, m.group(2)))
+    # A monster the categories name but the bestiary leaves out (the Roc) is
+    # taken from Cairn's own monster collection, resources/monsters.
+    have = {n for n, _ in entries}
+    for name in groups:
+        if name not in have:
+            path = os.path.join(SRC, "resources", "monsters", name.lower().replace(" ", "-") + ".md")
+            if not os.path.exists(path):
+                raise SystemExit("no entry for %s" % name)
+            with open(path, encoding="utf-8") as f:
+                extra = f.read().split("---", 2)[2]
+            m = re.search(r"^# .+\n((?:.*\n?)*)", extra, re.M)
+            entries.append((name, m.group(1)))
+    entries.sort(key=lambda e: e[0])
+    for name, block in entries:
+        body = [l for l in block.split("\n") if l.strip()]
         stats = clean(body[0])
         mon = {"name": name, "hp": 0, "armor": 0, "str": 10, "dex": 10, "wil": 10, "attacks": []}
         for part in split_top(stats):
@@ -582,6 +614,7 @@ def main():
         "moreSpells": more,
         "relics": relics(),
         "monsters": monsters(),
+        "marketplace": marketplace(),
         "tables": die_tables(),
     }
     with open(os.path.join(OUT, "data.lua"), "w", encoding="utf-8") as f:

@@ -215,10 +215,12 @@ function E.fight(run, enc)
         local det = {}
         for k, v in pairs(m) do det[k] = v end
         det.name, det.detachment = m.name .. "s (" .. enc.count .. ")", true
+        -- One band: if its leader dies, the rest of it flees.
+        det.band = m.name .. "#" .. (#cb.foes + 1)
         local f = Cb.addFoe(cb, det)
         if f then table.insert(added, f) end
         local lw = tonumber(notes:match("leader's WIL %((%d+)%)")) or m.wil
-        f = Cb.addFoe(cb, { name = m.name .. " leader", hp = m.hp, armor = 2, str = m.str, dex = m.dex, wil = lw,
+        f = Cb.addFoe(cb, { name = m.name .. " leader", leader = true, band = det.band, hp = m.hp, armor = 2, str = m.str, dex = m.dex, wil = lw,
                             attacks = { { name = "long sword", dice = { 10 } } } })
         if f then table.insert(added, f) end
     else

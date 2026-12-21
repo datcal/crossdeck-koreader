@@ -77,7 +77,26 @@ function C.finish(ch, rng)
         if bg.gold then ch.gold = ch.gold + bg.gold end
         for _, it in ipairs(bg.items or {}) do table.insert(ch.items, item(it.t, it.b, it.p)) end
     end
+    -- Ten slots filled from the start: 0 HP until something is left behind.
+    C.checkLoad(ch)
     return ch
+end
+
+--- What C.finish will add, to show before it does: the gold from the
+-- background's tables and the bond, the extra HP's die, the bond's things.
+function C.extras(ch)
+    if ch.finished then return { gold = 0, items = {} } end
+    local gold = 0
+    local b = D.backgrounds[ch.bg]
+    for i, t in ipairs(b and b.tables or {}) do
+        local row = t.rows[ch.picks[i] or 1]
+        if row and row.gold then gold = gold + row.gold end
+    end
+    local bg = D.bondGear and D.bondGear[ch.bond]
+    if bg and bg.gold then gold = gold + bg.gold end
+    local items = {}
+    for _, it in ipairs(bg and bg.items or {}) do table.insert(items, item(it.t, it.b, it.p)) end
+    return { gold = gold, hp = not ch.hpBonus and C.hpBonus(ch.bg, ch.picks) or nil, items = items }
 end
 
 --- The extra HP a background's table gives ("Start with +d4 HP"): its die, or nil.
@@ -116,7 +135,9 @@ function C.gear(bi, picks)
         if row and row.item then
             -- "Catring: 2 charges. Climb up walls..." stays whole, so the slot says what it does.
             local petty = row.t:lower():find("petty", 1, true) ~= nil
-            table.insert(items, item(row.item, false, petty))
+            -- A mount ("Heavy Destrier ... 8 HP ... +2 slots") carries; it is no item in a slot.
+            local carries = row.t:match("%+(%d+) slots")
+            table.insert(items, item(row.item .. (carries and (" (+" .. carries .. " slots)") or ""), false, petty))
         elseif row then
             for _, g in ipairs(row.items or {}) do
                 -- { t, b, p } from the generator (older data: the bare name).
@@ -232,28 +253,107 @@ function C.armor(ch)
     return math.min(a, C.MAX_ARMOR)
 end
 
+-- ---- slots, mounts and the full inventory ------------------------------------------
+
+--- The slots an item adds as a mount or a vehicle ("Horse (+4 slots)"),
+-- else 0. A donkey "only +2 slots if pulling" a wagon or cart that is
+-- carried too gives the smaller number.
+function C.carries(it, ch)
+    local n = tonumber(it.t:match("%+(%d+) slots") or 0)
+    local less = it.t:match("only %+(%d+) slots if pulling")
+    if less and ch then
+        for _, o in ipairs(ch.items) do
+            if o ~= it and not C.animal(o) and C.carries(o) > 0 then return tonumber(less) end
+        end
+    end
+    return n
+end
+
+--- Whether an item that carries is an animal, which eats (a cart does not).
+function C.animal(it)
+    if C.carries(it) == 0 then return false end
+    local l = (it.t:match("^(.-)%s*%(") or it.t):lower()
+    return not (l:find("cart", 1, true) or l:find("wagon", 1, true) or l:find("carriage", 1, true)
+        or l:find("boat", 1, true) or l:find("sled", 1, true))
+end
+
+-- Whether item it fills slots of its own: not petty, and not a mount or a
+-- vehicle (unless bulky: a cart is pulled by hand).
+local function takesSlots(it)
+    return not it.p and (C.carries(it) == 0 or it.b)
+end
+
 --- The ten slots, in order: { kind = "item", i = index } (a bulky item
 -- takes two, the second with second = true), { kind = "fatigue" } or
--- { kind = "empty" }. Also returns the slots used, which can pass ten.
+-- { kind = "empty" }. Also returns the slots used (Fatigue and the items the
+-- character carries, which can pass ten), the indexes of the items loaded
+-- on mounts and vehicles, and the slots those have and use.
+-- An item goes on a mount when it would fill the character's last slot and
+-- the mount has room: Fatigue is always the character's own.
 function C.slots(ch)
-    local out, used = {}, 0
+    local extra = 0
+    for _, it in ipairs(ch.items) do
+        if not it.p then extra = extra + C.carries(it, ch) end
+    end
+    local own, loaded, onMount = {}, {}, 0
+    local used = ch.fatigue
     for i, it in ipairs(ch.items) do
-        if not it.p then
-            table.insert(out, { kind = "item", i = i })
-            used = used + 1
-            if it.b then
-                table.insert(out, { kind = "item", i = i, second = true })
-                used = used + 1
+        if takesSlots(it) then
+            local n = it.b and 2 or 1
+            if extra > 0 and used + n >= C.SLOTS and onMount + n <= extra then
+                table.insert(loaded, i)
+                onMount = onMount + n
+            else
+                table.insert(own, { kind = "item", i = i })
+                if it.b then table.insert(own, { kind = "item", i = i, second = true }) end
+                used = used + n
             end
         end
     end
-    for _ = 1, ch.fatigue do
-        table.insert(out, { kind = "fatigue" })
-        used = used + 1
+    local out = own
+    for _ = 1, ch.fatigue do table.insert(out, { kind = "fatigue" }) end
+    -- Fatigue shows in the last slots even when items overflow.
+    while #out > C.SLOTS do
+        local k = #out - ch.fatigue
+        if k < 1 or out[k].kind ~= "item" then break end
+        table.remove(out, k)
     end
     while #out < C.SLOTS do table.insert(out, { kind = "empty" }) end
     while #out > C.SLOTS do table.remove(out) end
-    return out, used
+    return out, used, loaded, extra, onMount
+end
+
+--- Whether every one of the ten slots is filled (Character Creation: "Anyone
+-- carrying a full inventory (i.e. filling all 10 slots) is reduced to 0 HP").
+function C.full(ch)
+    return select(2, C.slots(ch)) >= C.SLOTS
+end
+
+--- A full inventory takes HP to 0. Returns whether it did now.
+function C.checkLoad(ch)
+    if C.full(ch) and ch.hp > 0 then
+        ch.hp = 0
+        return true
+    end
+    return false
+end
+
+--- Whether an item of n slots (1, or 2 bulky) fits: on the character's
+-- own slots up to the tenth, else on a mount. A character cannot fill more
+-- than ten slots.
+function C.fits(ch, n)
+    local _, used, _, extra, onMount = C.slots(ch)
+    return used + n <= C.SLOTS or onMount + n <= extra
+end
+
+--- Adds an item ({ t, b, p }) if it fits. Returns true, and whether it
+-- filled the tenth slot (HP to 0); or nil and why not.
+function C.addItem(ch, it)
+    if not it.p and (C.carries(it) == 0 or it.b) and not C.fits(ch, it.b and 2 or 1) then
+        return nil, "No room: " .. ch.name .. "'s ten slots are full."
+    end
+    table.insert(ch.items, it)
+    return true, C.checkLoad(ch)
 end
 
 --- The petty items, which take no slot.
@@ -296,14 +396,30 @@ function C.addMax(ch, what, n)
     if full or ch[what] > ch[key] then ch[what] = ch[key] end
 end
 
---- A short rest: HP back to the maximum, unless deprived.
+--- A short rest: HP back to the maximum, unless deprived (or ten slots are
+-- full). Walloped asks for a few hours: Make Camp or a room at an inn.
 function C.rest(ch)
     if not ch.deprived and C.alive(ch) then ch.hp = ch.maxhp end
+    C.checkLoad(ch)
 end
 
 --- Whether a character is alive (STR above 0, not killed).
 function C.alive(ch)
     return type(ch) == "table" and (ch.str or 0) > 0 and ch.down ~= "dead"
+end
+
+--- The day a character's Mischievous Spirit (a bond) can absorb a Fatigue
+-- on, if it still can today; else nil. Without a run the day is 0.
+function C.spiritDay(ch)
+    local has
+    for _, it in ipairs(ch.items) do
+        if it.t:find("^Mischievous Spirit") then has = true break end
+    end
+    if not has then return nil end
+    local run = require("crossdeck/cairn/journal").run
+    local day = run and type(run.time) == "table" and tonumber(run.time.day) or 0
+    if ch.spirit == day then return nil end
+    return day
 end
 
 --- Adds (or with n < 0 recovers) Fatigue. With no free slot, an item is
@@ -317,6 +433,14 @@ function C.addFatigue(ch, n, keep)
         return true
     end
     local dropped, added = {}, 0
+    -- Bond: a Mischievous Spirit absorbs one Fatigue each day.
+    local spirit = C.spiritDay(ch)
+    if spirit then
+        ch.spirit = spirit
+        n = n - 1
+        require("crossdeck/cairn/journal").add(ch.name .. "'s Mischievous Spirit absorbs a Fatigue.", "character")
+        if n == 0 then return true, nil, true end
+    end
     for _ = 1, n do
         local _, used = C.slots(ch)
         if used >= C.SLOTS then
@@ -428,11 +552,12 @@ end
 --- One Fatigue for a living character, as a short line for the journal.
 function C.tire(ch)
     if not C.alive(ch) then return nil end
-    local ok, dropped = C.addFatigue(ch, 1)
+    local ok, dropped, absorbed = C.addFatigue(ch, 1)
+    if absorbed then return ch.name .. "'s Mischievous Spirit absorbs the Fatigue" end
     if not ok then return ch.name .. " has nothing left to drop for it" end
     local s = ch.name .. " takes a Fatigue"
     if dropped then s = s .. " (no slot free: drops " .. dropped .. ")" end
-    if ch.hp == 0 and select(2, C.slots(ch)) >= C.SLOTS then s = s .. ", ten slots full: 0 HP" end
+    if ch.hp == 0 and C.full(ch) then s = s .. ", ten slots full: 0 HP" end
     return s
 end
 
@@ -464,10 +589,11 @@ function C.find(ch, name)
     end
 end
 
---- Free slots left.
+--- Slots that can still take an item without filling the last of the ten
+-- (a mount's room included).
 function C.free(ch)
-    local _, used = C.slots(ch)
-    return math.max(0, C.SLOTS - used)
+    local _, used, _, extra, onMount = C.slots(ch)
+    return math.max(0, C.SLOTS - 1 - used) + math.max(0, extra - onMount)
 end
 
 --- Make Camp (Wilderness Actions): each eats a ration; those who could rest
@@ -490,6 +616,131 @@ function C.makeCamp(party)
         else
             ch.deprived = true
             table.insert(lines, ch.name .. " has no rations: deprived")
+        end
+    end
+    -- "Each party member (and their mounts) consumes a Ration": Animal Feed
+    -- first, the owner's then anyone's, else a ration.
+    for _, ch in ipairs(party) do
+        for _, it in ipairs(C.alive(ch) and ch.items or {}) do
+            if C.animal(it) then
+                local name = it.t:match("^(.-)%s*%(") or it.t
+                local fed
+                for _, food in ipairs({ "Animal Feed", "Ration" }) do
+                    for _, who in ipairs({ ch, unpack(party) }) do
+                        local k = C.alive(who) and C.find(who, food)
+                        if k then
+                            C.useOne(who, k)
+                            fed = (who == ch and "" or (who.name .. "'s ")) .. (food == "Ration" and "a ration" or "feed")
+                            break
+                        end
+                    end
+                    if fed then break end
+                end
+                table.insert(lines, fed and (ch.name .. "'s " .. name .. " eats " .. fed)
+                    or (ch.name .. "'s " .. name .. " goes hungry"))
+            end
+        end
+    end
+    -- Rested to full HP, but ten slots filled still means 0 HP.
+    for _, ch in ipairs(party) do C.checkLoad(ch) end
+    return lines
+end
+
+-- ---- the Marketplace and hirelings --------------------------------------------------
+
+-- Services bought, not carried.
+local SERVICES = { ["Room & Board (per night)"] = "room", ["Private Room & Board (fits 4)"] = "room",
+                   ["Stable & Feed (per night)"] = "stable", ["Medical Healing"] = "healing",
+                   ["Carriage Seat"] = "passage", ["Ship's Passage"] = "passage" }
+
+--- What a Marketplace row is: "item", "hireling" or a service ("room",
+-- "stable", "healing", "passage").
+function C.marketKind(section, row)
+    if section.name:find("^Hirelings") then return "hireling" end
+    return SERVICES[row.t] or "item"
+end
+
+--- The item a Marketplace row sells: "Chainmail (2 Armor, bulky)" is bulky,
+-- "Chalk (petty)" petty.
+function C.marketItem(row)
+    local l = row.t:lower()
+    return item(row.t, l:find("bulky", 1, true) ~= nil, l:find("petty", 1, true) ~= nil)
+end
+
+--- Character ch buys Marketplace row `row` of `section`. An item has to fit;
+-- a room is a night's rest (Fatigue gone, HP back; deprivation of food and
+-- sleep met), "fits 4" for the whole party. Returns a line, or nil and why.
+function C.buy(ch, section, row, party)
+    if ch.gold < row.gp then return nil, ch.name .. " has " .. ch.gold .. " gp: " .. row.t .. " costs " .. row.gp .. "." end
+    local kind = C.marketKind(section, row)
+    local line
+    if kind == "item" then
+        local ok, why = C.addItem(ch, C.marketItem(row))
+        if not ok then return nil, why end
+        line = ch.name .. " buys " .. row.t .. " for " .. row.gp .. " gp."
+        if why then line = line .. " Ten slots filled: 0 HP." end
+    elseif kind == "room" then
+        local who = row.t:find("fits 4", 1, true) and party or { ch }
+        local names = {}
+        for _, o in ipairs(who) do
+            if C.alive(o) then
+                o.deprived, o.deprivedDay, o.deprivedWhy, o.panicked = false, nil, nil, nil
+                o.fatigue = 0
+                o.hp = o.maxhp
+                C.checkLoad(o)
+                table.insert(names, o.name)
+            end
+        end
+        line = ch.name .. " pays " .. row.gp .. " gp for " .. row.t:gsub(" %(.*%)$", ""):lower() .. ": "
+            .. table.concat(names, ", ") .. " eat" .. (#names == 1 and "s" or "") .. " and rest."
+    elseif kind == "healing" then
+        for _, a in ipairs(C.ATTRS) do ch[a] = math.max(ch[a], ch["max" .. a]) end
+        if ch.down == "crit" then ch.down = nil end
+        line = ch.name .. " pays " .. row.gp .. " gp for medical healing: STR, DEX and WIL restored"
+            .. ", wounds tended."
+    else
+        line = ch.name .. " pays " .. row.gp .. " gp for " .. (kind == "stable" and "a stable and feed for the night"
+            or row.t:lower()) .. "."
+    end
+    ch.gold = ch.gold - row.gp
+    require("crossdeck/cairn/journal").add(line, "character")
+    return line
+end
+
+--- A hireling (Core Rules: Hirelings): the Marketplace role, 3d6 for each
+-- attribute, 1d6 HP, the traits, a name, a ration. Their wage is paid each day.
+function C.hire(role, wage, rng)
+    rng = rng or C.defaultRng
+    local ch = C.generate(rng, true)
+    -- Their gear is the Warden's to give; a ration to start with.
+    ch.items = { item("Rations (3 uses)") }
+    ch.gold = 0
+    ch.finished = true
+    ch.hire = { role = role, wage = wage }
+    return ch
+end
+
+--- Each hireling's wage for a new day, paid from the richest other party
+-- member who can. Returns a line per hireling.
+function C.payWages(party)
+    local lines = {}
+    for _, h in ipairs(party) do
+        if type(h.hire) == "table" and C.alive(h) then
+            local wage = tonumber(h.hire.wage) or 0
+            local payer
+            for _, o in ipairs(party) do
+                if o ~= h and not o.hire and C.alive(o) and o.gold >= wage and (not payer or o.gold > payer.gold) then
+                    payer = o
+                end
+            end
+            if payer then
+                payer.gold = payer.gold - wage
+                h.gold = h.gold + wage
+                table.insert(lines, payer.name .. " pays " .. h.name .. " (" .. h.hire.role .. ") " .. wage .. " gp")
+            else
+                h.hire.unpaid = (tonumber(h.hire.unpaid) or 0) + 1
+                table.insert(lines, "no one can pay " .. h.name .. " (" .. h.hire.role .. ") today")
+            end
         end
     end
     return lines
@@ -588,6 +839,21 @@ function C.repair(ch)
         elseif type(it) == "string" then table.insert(items, { t = it }) end
     end
     ch.items = items
+    -- A mount from a background's table, saved before it said what it carries.
+    for _, it in ipairs(ch.items) do
+        if not it.t:find("slots", 1, true) then
+            for _, b in ipairs(D.backgrounds) do
+                for _, t in ipairs(b.tables) do
+                    for _, row in ipairs(t.rows) do
+                        local n = row.item == it.t and row.t:match("%+(%d+) slots")
+                        if n then it.t = it.t .. " (+" .. n .. " slots)" end
+                    end
+                end
+            end
+        end
+    end
+    if ch.hire ~= nil and (type(ch.hire) ~= "table" or type(ch.hire.role) ~= "string") then ch.hire = nil end
+    if ch.spirit ~= nil and type(ch.spirit) ~= "number" then ch.spirit = nil end
     if ch.down ~= nil and ch.down ~= "crit" and ch.down ~= "dead" then ch.down = nil end
     if ch.panicked ~= nil then ch.panicked = ch.panicked == true or nil end
     if ch.scars ~= nil then

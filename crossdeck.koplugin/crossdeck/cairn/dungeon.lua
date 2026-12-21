@@ -386,8 +386,8 @@ function Dg.rest(run, rng)
         local healed = {}
         for _, ch in ipairs(run.party) do
             if C.alive(ch) and not ch.deprived and ch.hp < ch.maxhp then
-                ch.hp = ch.maxhp
-                table.insert(healed, ch.name)
+                C.rest(ch)
+                if ch.hp > 0 then table.insert(healed, ch.name) end
             end
         end
         line = "Rested a turn" .. (#healed > 0 and (": " .. table.concat(healed, ", ") .. " back to full HP") or "")
@@ -402,6 +402,18 @@ local function carries(ch, name)
     for i, it in ipairs(ch.items) do
         if it.t:lower():sub(1, #name) == name:lower() then return i end
     end
+end
+
+--- Puts the light out (Light: "Torches last until they are put out by a
+-- character or their environment"): lit again with LIGHT, a lighting more.
+function Dg.putOut(run)
+    local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
+    if not d.lit then return nil, "There is no light to put out." end
+    d.lit = false
+    local line = "The party puts the light out. In the dark, moving risks panic."
+    J.add(line, "dungeon")
+    return line
 end
 
 --- Lights a light from whoever carries one: a torch (one of its 3

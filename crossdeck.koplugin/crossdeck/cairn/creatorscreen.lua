@@ -263,7 +263,8 @@ function Screen:draw(c)
     local b = C.background(ch)
     local m, W = UI.MARGIN, c.W
     UI.header(c, "NEW CHARACTER", nil, { "RANDOM", function()
-        self.ch = C.generate()
+        -- Raw, like the first: what the tables and the bond add comes with DONE.
+        self.ch = C.generate(nil, true)
         self.extra = {}
         self:refresh()
     end })
@@ -275,11 +276,14 @@ function Screen:draw(c)
         local k, n = C.magic(it)
         if k then table.insert(magic, n or it.t) end
     end
+    -- What DONE adds (the tables' and the bond's gold, the extra HP) shows already.
+    local ex = C.extras(ch)
     local rows = {
-        { "BACKGROUND", b.name .. ", age " .. ch.age .. ", " .. ch.gold .. " GP", function() self:pickBackground() end },
+        { "BACKGROUND", b.name .. ", age " .. ch.age .. ", " .. ch.gold .. " GP"
+            .. (ex.gold > 0 and (" + " .. ex.gold .. " GP") or ""), function() self:pickBackground() end },
         { "NAME", ch.name, function() self:pickName() end },
-        { "ATTRIBUTES", string.format("STR %d   DEX %d   WIL %d   HP %d", ch.str, ch.dex, ch.wil, ch.hp),
-          function() self:pickAttrs() end },
+        { "ATTRIBUTES", string.format("STR %d   DEX %d   WIL %d   HP %d%s", ch.str, ch.dex, ch.wil, ch.hp,
+            ex.hp and (" + d" .. ex.hp) or ""), function() self:pickAttrs() end },
     }
     for i, t in ipairs(b.tables) do
         local r = t.rows[ch.picks[i] or 1]
@@ -290,7 +294,6 @@ function Screen:draw(c)
     table.insert(rows, { "OMEN", D.omens[ch.omen] or "", function() self:pickFrom("Omen", D.omens, "omen") end })
     table.insert(rows, { "SPELLBOOKS", #magic > 0 and table.concat(magic, ", ") or "None: tap to add one",
                          function() self:pickSpells() end })
-    local _, used = C.slots(ch)
     local gearH = 50
     local gap = 6
     local rh = math.min(58, (barY - 10 - gearH - y - (#rows - 1) * gap) / #rows)
@@ -301,13 +304,16 @@ function Screen:draw(c)
     local gear = {}
     for _, it in ipairs(ch.items) do table.insert(gear, it.t) end
     -- The bond's things come with DONE: shown, and counted, here already.
-    local bg = D.bondGear and D.bondGear[ch.bond]
-    for _, it in ipairs(bg and bg.items or {}) do
+    local all = {}
+    for _, it in ipairs(ch.items) do table.insert(all, it) end
+    for _, it in ipairs(ex.items) do
         table.insert(gear, it.t .. " (bond)")
-        if not it.p then used = used + (it.b and 2 or 1) end
+        table.insert(all, it)
     end
-    local text = string.format("Carries (%d/%d slots): %s", used, C.SLOTS, table.concat(gear, ", "))
-    c:para(m, y + 2, W - 2 * m, barY - 8 - y, text, UI.TILE, { regular = true, color = used > C.SLOTS and UI.BLACK or UI.GREY })
+    local _, used2 = C.slots({ items = all, fatigue = 0 })
+    local text = string.format("Carries (%d/%d slots%s): %s", used2, C.SLOTS,
+        used2 >= C.SLOTS and ", full: starts at 0 HP" or "", table.concat(gear, ", "))
+    c:para(m, y + 2, W - 2 * m, barY - 8 - y, text, UI.TILE, { regular = true, color = used2 >= C.SLOTS and UI.BLACK or UI.GREY })
     UI.bottomBar(c, "STORY", function()
         local TextViewer = require("ui/widget/textviewer")
         UIManager:show(TextViewer:new{ title = ch.name, text = C.story(ch) })

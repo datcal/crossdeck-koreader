@@ -5861,6 +5861,28 @@ return {
             groups = { "Lizard" },
         },
         {
+            name = "Roc",
+            hp = 15,
+            armor = 0,
+            str = 16,
+            dex = 14,
+            wil = 12,
+            attacks = {
+                {
+                    name = "beak",
+                    dice = { 12 },
+                    blast = true,
+                },
+            },
+            detachment = true,
+            notes = {
+                "Gargantuan birds of prey that roost in high plateau and distant mountain peaks. Powerful hunters, they will defend a clutch of eggs to the death.",
+                "Grab: Their powerful talons can scoop up entire groups of people (targets must all make a DEX save to escape). Victims are carried back to the nest to be eaten alive.",
+                "Critical Damage: Target is pierced through their middle, dying instantly.",
+            },
+            groups = { "Avian" },
+        },
+        {
             name = "Root Goblin",
             hp = 4,
             armor = 0,
@@ -6436,6 +6458,370 @@ return {
                 "Critical Damage: Target is infected and becomes deprived. Without the services of a specialist or healer, they will become a zombie in 1d4 days.",
             },
             groups = { "Undead" },
+        },
+    },
+    marketplace = {
+        {
+            name = "Armor",
+            rows = {
+                {
+                    t = "Shield (+1 Armor)",
+                    gp = 10,
+                },
+                {
+                    t = "Helmet (+1 Armor)",
+                    gp = 10,
+                },
+                {
+                    t = "Gambeson (+1 Armor)",
+                    gp = 15,
+                },
+                {
+                    t = "Brigandine (1 Armor, bulky)",
+                    gp = 20,
+                },
+                {
+                    t = "Chainmail (2 Armor, bulky)",
+                    gp = 40,
+                },
+                {
+                    t = "Plate (3 Armor, bulky)",
+                    gp = 60,
+                },
+            },
+        },
+        {
+            name = "Weapons",
+            rows = {
+                {
+                    t = "Dagger, Cudgel, Sickle, Staff, etc. (d6 damage)",
+                    gp = 5,
+                },
+                {
+                    t = "Spear, Sword, Mace, Axe, Flail, etc. (d8 damage)",
+                    gp = 10,
+                },
+                {
+                    t = "Halberd, War Hammer, Long Sword, etc. (d10 damage, bulky)",
+                    gp = 20,
+                },
+                {
+                    t = "Sling (d6 damage)",
+                    gp = 5,
+                },
+                {
+                    t = "Bow (d6 damage, bulky)",
+                    gp = 20,
+                },
+                {
+                    t = "Crossbow (d8 damage, bulky)",
+                    gp = 30,
+                },
+            },
+        },
+        {
+            name = "Transport",
+            rows = {
+                {
+                    t = "Cart (+4 slots, bulky)",
+                    gp = 30,
+                },
+                {
+                    t = "Wagon (+8 slots, slow)",
+                    gp = 200,
+                },
+                {
+                    t = "Horse (+4 slots)",
+                    gp = 75,
+                },
+                {
+                    t = "Mule (+6 slots, slow)",
+                    gp = 30,
+                },
+                {
+                    t = "Carriage Seat",
+                    gp = 5,
+                },
+                {
+                    t = "Ship's Passage",
+                    gp = 10,
+                },
+            },
+        },
+        {
+            name = "Upkeep & Recovery",
+            rows = {
+                {
+                    t = "Room & Board (per night)",
+                    gp = 10,
+                },
+                {
+                    t = "Private Room & Board (fits 4)",
+                    gp = 35,
+                },
+                {
+                    t = "Stable & Feed (per night)",
+                    gp = 5,
+                },
+                {
+                    t = "Medical Healing",
+                    gp = 50,
+                },
+                {
+                    t = "Rations (3 uses)",
+                    gp = 10,
+                },
+                {
+                    t = "Animal Feed (3 uses, bulky)",
+                    gp = 5,
+                },
+            },
+        },
+        {
+            name = "Hirelings (per day)",
+            rows = {
+                {
+                    t = "Alchemist",
+                    gp = 30,
+                },
+                {
+                    t = "Animal Handler",
+                    gp = 5,
+                },
+                {
+                    t = "Blacksmith",
+                    gp = 15,
+                },
+                {
+                    t = "Bodyguard",
+                    gp = 10,
+                },
+                {
+                    t = "Local Guide",
+                    gp = 5,
+                },
+                {
+                    t = "Lockpick",
+                    gp = 10,
+                },
+                {
+                    t = "Navigator",
+                    gp = 10,
+                },
+                {
+                    t = "Sailor",
+                    gp = 5,
+                },
+                {
+                    t = "Scholar",
+                    gp = 20,
+                },
+                {
+                    t = "Tracker",
+                    gp = 5,
+                },
+                {
+                    t = "Trapper",
+                    gp = 5,
+                },
+                {
+                    t = "Veteran Bodyguard",
+                    gp = 20,
+                },
+            },
+        },
+        {
+            name = "Gear",
+            rows = {
+                {
+                    t = "Air Bladder",
+                    gp = 5,
+                },
+                {
+                    t = "Antitoxin",
+                    gp = 20,
+                },
+                {
+                    t = "Bandages (3 uses)",
+                    gp = 30,
+                },
+                {
+                    t = "Bathing Goods (Soap, Perfume, etc.)",
+                    gp = 5,
+                },
+                {
+                    t = "Book",
+                    gp = 50,
+                },
+                {
+                    t = "Caltrops",
+                    gp = 10,
+                },
+                {
+                    t = "Card Deck",
+                    gp = 5,
+                },
+                {
+                    t = "Chain (10ft)",
+                    gp = 10,
+                },
+                {
+                    t = "Chalk (petty)",
+                    gp = 1,
+                },
+                {
+                    t = "Chest",
+                    gp = 25,
+                },
+                {
+                    t = "Chisel",
+                    gp = 5,
+                },
+                {
+                    t = "Common Agents (Glue, Grease, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Common Tools (Hammer, Shovel, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Compass",
+                    gp = 75,
+                },
+                {
+                    t = "Complex Instruments (Bagpipes, Fiddle, etc.)",
+                    gp = 50,
+                },
+                {
+                    t = "Containers (Sack, Waterskin, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Cooking Gear (Pots, Utensils, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Costume Gear (Face Paint, Disguise)",
+                    gp = 15,
+                },
+                {
+                    t = "Dowsing Rod",
+                    gp = 15,
+                },
+                {
+                    t = "Expeditionary Gear (Climbing Spikes, Pulley, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Fire Oil",
+                    gp = 10,
+                },
+                {
+                    t = "Fishing Rod",
+                    gp = 10,
+                },
+                {
+                    t = "Games (Cards, Dice, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Gloves (petty)",
+                    gp = 20,
+                },
+                {
+                    t = "Grappling Hook",
+                    gp = 25,
+                },
+                {
+                    t = "Lantern",
+                    gp = 10,
+                },
+                {
+                    t = "Mirror",
+                    gp = 5,
+                },
+                {
+                    t = "Net",
+                    gp = 10,
+                },
+                {
+                    t = "Oil Can (6 uses)",
+                    gp = 10,
+                },
+                {
+                    t = "Outdoor Comfort (Blanket, Hammock, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Parchment (3 uses)",
+                    gp = 10,
+                },
+                {
+                    t = "Pole (10ft)",
+                    gp = 5,
+                },
+                {
+                    t = "Repellent (Wolfsbane, Mugwort, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Rope (25ft)",
+                    gp = 5,
+                },
+                {
+                    t = "Sedative",
+                    gp = 30,
+                },
+                {
+                    t = "Sewing Kit",
+                    gp = 20,
+                },
+                {
+                    t = "Simple Instruments (Pipes, Lute, etc.)",
+                    gp = 10,
+                },
+                {
+                    t = "Smoking Pipe (petty)",
+                    gp = 15,
+                },
+                {
+                    t = "Specialized Tools (Ink, etc.)",
+                    gp = 20,
+                },
+                {
+                    t = "Spiked Boots",
+                    gp = 15,
+                },
+                {
+                    t = "Spyglass",
+                    gp = 40,
+                },
+                {
+                    t = "Tent (fits 2, bulky)",
+                    gp = 20,
+                },
+                {
+                    t = "Thieving Tools (Lockpick, Metal File, etc.)",
+                    gp = 25,
+                },
+                {
+                    t = "Torch (3 uses)",
+                    gp = 5,
+                },
+                {
+                    t = "Trap (d6 STR damage)",
+                    gp = 35,
+                },
+                {
+                    t = "Whistle (petty)",
+                    gp = 15,
+                },
+                {
+                    t = "Wilderness Clothes (Poncho, Cloak, etc.) (petty)",
+                    gp = 15,
+                },
+            },
         },
     },
     tables = {

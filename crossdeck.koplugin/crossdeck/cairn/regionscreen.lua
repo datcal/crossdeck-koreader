@@ -67,6 +67,30 @@ end
 
 function Screen:showEncounter() EncounterScreen.open(self) end
 
+-- The settlement's market: a watch passes, then the Marketplace opens for
+-- the party (the Character tool's, for whoever is shown there).
+function Screen:market()
+    if #self:run().party == 0 then
+        self.note = "No characters to buy anything."
+        return self:changed()
+    end
+    local before = self:run().encounter
+    local line, why = A.resupply(self:run())
+    self.note = line or why
+    self:changed()
+    if not line then return end
+    local enc = self:run().encounter
+    if enc and enc ~= before then return EncounterScreen.open(self) end
+    local CS = require("crossdeck/cairn/characterscreen")
+    local region = self
+    local proxy = setmetatable({ state = self.state }, { __index = CS })
+    function proxy.changed(p)
+        if p.note then region.note = p.note p.note = nil end
+        region:changed()
+    end
+    proxy:market()
+end
+
 local function viewer(title, text, buttons)
     local TextViewer = require("ui/widget/textviewer")
     local v
@@ -432,7 +456,8 @@ function Screen:drawDungeon(c, d)
         local list = {
             { "SEARCH", function() self:act(Dg.search) end },
             { "REST", function() self:act(Dg.rest) end },
-            { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
+            d.lit and { "PUT OUT", function() self:act(Dg.putOut) end }
+                or { "LIGHT", function() self:act(Dg.light) end },
         }
         if room.type == "monster" and not E.cleared(run, room, d.at) and Dg.monsterGroup(room) then
             table.insert(list, { "MONSTER", function()
@@ -497,13 +522,31 @@ function Screen:draw(c)
     if g.points[g.at].type == "dungeon" then
         table.insert(list, { "ENTER", function() self:act(Dg.enter) end })
     end
+    if A.atSettlement(run) then
+        table.insert(list, { "MARKET", function() self:market() end })
+    end
     if run.encounter then
         list = { { "ENCOUNTER: FIGHT, TALK OR AVOID", function() self:showEncounter() end } }
     end
     keys(c, keysY, keyH, list)
     local canGo = self.selected and R.route(g, self.selected) ~= nil and not run.encounter
     UI.bottomBar(c, "INFO", function() self:showInfo() end, "TRAVEL", function()
-        self:act(A.travel, self.selected)
+        local w = run.time and run.time.weather
+        if w ~= "Unpleasant" and w ~= "Inclement" then return self:act(A.travel, self.selected) end
+        -- Weather Difficulty: a Fatigue or a watch more, the party chooses.
+        local ButtonDialog = require("ui/widget/buttondialog")
+        local dialog
+        local to = self.selected
+        local function go(pay) UIManager:close(dialog) self:act(A.travel, to, nil, pay) end
+        dialog = ButtonDialog:new{
+            title = w .. " weather: each adds a Fatigue, or the way takes a watch more.",
+            buttons = {
+                { { text = "+1 watch", callback = function() go("watch") end },
+                  { text = "A Fatigue each", callback = function() go("fatigue") end } },
+                { { text = "Cancel", callback = function() UIManager:close(dialog) end } },
+            },
+        }
+        UIManager:show(dialog)
     end, canGo)
 end
 

@@ -35,26 +35,41 @@ weather, NPC, naming and setting-seed tables, the Warden's Guide's die
 tables (dungeons, forests, regions, factions, monsters), the bestiary,
 spellbooks, relics and rules are taken from its text, and the 216 spells of
 the site's More Spellbooks (cairnrpg.com/resources/more-spellbooks, in the
-same repository, also CC BY-SA 4.0) from that page, by `tools/gen_cairn.py`
+same repository, also CC BY-SA 4.0) from that page, the Roc (named by the
+bestiary's categories but described only in the site's monsters,
+resources/monsters/roc.md) and the Player's Guide's Marketplace, by `tools/gen_cairn.py`
 into `crossdeck.koplugin/crossdeck/cairn/data.lua` and `rules.lua`
 (reformatted to plain text to fit the screen); those two files are shared
 under the same licence, CC BY-SA 4.0. The code that uses them is MIT. The
 Region map follows its Setting Seeds and Wilderness Exploration, dungeons
 its Dungeon Seeds and Dungeon Exploration, and Combat its Core Rules. These
-choices are the plugin's: weather's toll is taken in watches (Cairn also
-allows Fatigue instead); every region has a way out on each of its four sides
+choices are the plugin's: every region has a way out on each of its four sides
 into the region beyond; exploring finds hidden paths, and a new place or a
 way into the next region, on the Die of Fate's 4 or more; a region holds
 up to 16 places; a group of foes saves its morale once, on its best WIL; a
-second hit on the same foe in a round deals only what its higher roll
-adds; a Bandit detachment's leader has the bestiary's stats with 2 Armor
+second, higher hit on the same foe in a round takes the first one's place
+(the foe as it was before it), a lower one does nothing; panic from being
+surrounded or a great fear is checked when the player says so; one who
+retreats is out of the fight; a Bandit detachment's leader has the bestiary's stats with 2 Armor
 and a long sword; Fatigue with no slot free drops the last item carried
 (never the spellbook being cast); a conditional way takes an extra turn
 the first time, a climb needs rope and a narrow gap lets nothing bulky by;
 panic in the dark is checked on each move without light, and a light calms
 it; a Scar whose roll waits for recovery is rolled when the player says
 so; a background row's "+dN HP" is rolled once at creation; a
-sprung trap deals d6 to STR or DEX; resting in a dungeon calls for an event
+sprung trap deals d6 to STR or DEX; a mount or cart ("+N slots") takes no
+slot (a bulky cart takes two) and holds what would fill a character's last
+slot; foraged rations are not taken into the tenth slot; a donkey pulling a
+carried cart or wagon gives the smaller number; mounts eat Animal Feed
+before a ration, from anyone in the party; a room at an inn is a night's
+rest, "fits 4" the whole party; Medical Healing restores STR, DEX and WIL
+and tends the dying; a hireling comes with a ration and no other gear and is paid each new day
+by the richest of the others (or goes unpaid); the Mischievous Spirit
+absorbs the first Fatigue of each day; MARKET is offered at a settlement;
+a night watch spent on anything but Make Camp rolls two events (Cairn's
+night travel); a day ended without Make Camp is a Fatigue each and deprived
+of sleep, and one deprived for more than a day adds a Fatigue each day;
+resting in a dungeon calls for an event
 and an encounter cuts it short; the list of what can block a conditional
 dungeon way; for an encounter, who comes (a Monster room's monster, picked
 once from its group; elsewhere in a dungeon one of the groups of its

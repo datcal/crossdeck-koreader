@@ -57,7 +57,7 @@ local function choose(title, rows)
     for _, row in ipairs(rows) do
         local line = {}
         for _, b in ipairs(row) do
-            table.insert(line, { text = b[1], callback = function()
+            table.insert(line, { text = b[1], enabled = not b.off, callback = function()
                 UIManager:close(dialog)
                 if b[2] then b[2]() end
             end })
@@ -93,7 +93,10 @@ function Screen:newCharacter()
     end
     if #p.party == 0 then return make(add) end
     local rows = {}
-    if #p.party < C.PARTY then table.insert(rows, { { "Add one to the party", function() make(add) end } }) end
+    if #p.party < C.PARTY then
+        table.insert(rows, { { "Add one to the party", function() make(add) end } })
+        table.insert(rows, { { "Hire a hireling (Marketplace)", function() self:market("Hirelings") end } })
+    end
     table.insert(rows, { { "Replace " .. self:pc().name, function() make(replace) end } })
     if #p.party > 1 then
         table.insert(rows, { { "Remove " .. self:pc().name, function()
@@ -129,6 +132,74 @@ function Screen:magicDialog(slot)
         { { "Drop it", function() table.remove(ch.items, slot.i) self:changed() end }, { "Close" } },
     }
     choose(it.t, rows)
+end
+
+-- The Marketplace: what the character in view buys, or a hireling the
+-- party takes on (the first day's wage paid now, then each new day).
+function Screen:market(only)
+    local D = require("crossdeck/cairn/data")
+    local ch = self:pc()
+    local p = self:party()
+    local function section(sec)
+        local hire = C.marketKind(sec, sec.rows[1] or {}) == "hireling"
+        -- Long names ("Halberd, War Hammer, Long Sword, etc.") one to a row.
+        local wide = false
+        for _, r in ipairs(sec.rows) do if #r.t > 26 then wide = true end end
+        local rows, line = {}, {}
+        for _, r in ipairs(sec.rows) do
+            local can = ch.gold >= r.gp and (not hire or #p.party < C.PARTY)
+            table.insert(line, { r.t .. "  " .. r.gp .. " gp", off = not can, function()
+                if hire then
+                    local h = C.hire(r.t, r.gp)
+                    ch.gold = ch.gold - r.gp
+                    table.insert(p.party, h)
+                    self.note = ch.name .. " hires " .. h.name .. ", " .. r.t:lower() .. ", for " .. r.gp .. " gp a day."
+                    J.add(self.note, "character")
+                    p.current = #p.party
+                else
+                    local ok, why = C.buy(ch, sec, r, p.party)
+                    self.note = ok or why
+                end
+                self:changed()
+            end })
+            if #line == 2 or wide then table.insert(rows, line) line = {} end
+        end
+        if #line > 0 then table.insert(rows, line) end
+        table.insert(rows, { { "Close" } })
+        choose(sec.name .. " (" .. ch.name .. ": " .. ch.gold .. " gp)", rows)
+    end
+    local rows = {}
+    if #p.party > 1 then
+        table.insert(rows, { { "Buyer: " .. ch.name .. " (tap for the next)", function()
+            p.current = p.current % #p.party + 1
+            self:market(only)
+        end } })
+    end
+    for _, sec in ipairs(D.marketplace or {}) do
+        if not only or sec.name:find("^" .. only) then
+            if only then return section(sec) end
+            table.insert(rows, { { sec.name, function() section(sec) end } })
+        end
+    end
+    table.insert(rows, { { "Close" } })
+    choose("Marketplace: " .. ch.name .. " has " .. ch.gold .. " gp", rows)
+end
+
+-- Mounts and vehicles, and what is loaded on them.
+function Screen:mountDialog()
+    local ch = self:pc()
+    local _, _, loaded = C.slots(ch)
+    local rows = {}
+    for i, it in ipairs(ch.items) do
+        if not it.p and C.carries(it, ch) > 0 then
+            table.insert(rows, { { it.t, function() self:slotDialog({ kind = "item", i = i }) end } })
+        end
+    end
+    for _, i in ipairs(loaded) do
+        table.insert(rows, { { "Loaded: " .. ch.items[i].t, function() self:slotDialog({ kind = "item", i = i }) end } })
+    end
+    table.insert(rows, { { "Close" } })
+    choose("Mounts and what they carry", rows)
 end
 
 function Screen:story()
@@ -188,15 +259,25 @@ function Screen:slotDialog(slot)
     if slot.kind == "empty" then
         return choose("An empty slot", {
             { { "Add an item", function()
-                ask("New item", "", "e.g. Rope (25ft)", function(t)
-                    if t ~= "" then table.insert(ch.items, { t = t }) self:changed() end
+                ask("New item", "", "e.g. Rope (25ft), Horse (+4 slots)", function(t)
+                    if t == "" then return end
+                    local l = t:lower()
+                    local ok, why = C.addItem(ch, { t = t, b = l:find("bulky", 1, true) and true or nil,
+                                                    p = l:find("petty", 1, true) and true or nil })
+                    self.note = not ok and why or why and "Ten slots filled: " .. ch.name .. " is at 0 HP." or nil
+                    self:changed()
                 end)
-            end }, { "Add Fatigue", function() C.addFatigue(ch, 1) self:changed() end } },
+            end }, { "Add Fatigue", function() self.note = C.tire(ch) self:changed() end } },
             { { "A random spellbook (d100)", function()
-                table.insert(ch.items, C.spellbook(C.randomSpell(nil, false))) self:changed()
+                local ok, why = C.addItem(ch, C.spellbook(C.randomSpell(nil, false)))
+                self.note = not ok and why or nil
+                self:changed()
             end }, { "A random spellbook (d666)", function()
-                table.insert(ch.items, C.spellbook(C.randomSpell(nil, true))) self:changed()
+                local ok, why = C.addItem(ch, C.spellbook(C.randomSpell(nil, true)))
+                self.note = not ok and why or nil
+                self:changed()
             end } },
+            { { "Marketplace", function() self:market() end } },
             { { "Close" } },
         })
     end
@@ -212,8 +293,18 @@ function Screen:slotDialog(slot)
             ask("Item", it.t, nil, function(t)
                 if t ~= "" then it.t = t self:changed() end
             end)
-        end }, { it.b and "Not bulky" or "Bulky (2 slots)", function() it.b = not it.b or nil self:changed() end } },
-        { { it.p and "Not petty (takes a slot)" or "Petty (no slot)", function() it.p = not it.p or nil self:changed() end },
+        end }, { it.b and "Not bulky" or "Bulky (2 slots)", function()
+            if not it.b and not C.fits(ch, 1) then self.note = "No room for a second slot." return self:changed() end
+            it.b = not it.b or nil
+            C.checkLoad(ch)
+            self:changed()
+        end } },
+        { { it.p and "Not petty (takes a slot)" or "Petty (no slot)", function()
+            if it.p and not C.fits(ch, it.b and 2 or 1) then self.note = "No room: the ten slots are full." return self:changed() end
+            it.p = not it.p or nil
+            C.checkLoad(ch)
+            self:changed()
+        end },
           { "Drop it", function() table.remove(ch.items, slot.i) self:changed() end } },
         { { "Close" } },
     }) do table.insert(rows, row) end
@@ -297,13 +388,19 @@ function Screen:draw(c)
     end)
     c:text(W - m - goldW, y, goldW, 36, ch.gold .. " GP", UI.UI, { align = "right" })
     c:hot(W - m - goldW, y, goldW, 36, function()
-        ask("Gold pieces", tostring(ch.gold), nil, function(t)
-            local n = tonumber(t)
-            if n then ch.gold = math.max(0, math.floor(n)) self:changed() end
-        end, true)
+        choose(ch.gold .. " gold pieces", {
+            { { "Marketplace: buy or hire", function() self:market() end } },
+            { { "Set gold", function()
+                ask("Gold pieces", tostring(ch.gold), nil, function(t)
+                    local n = tonumber(t)
+                    if n then ch.gold = math.max(0, math.floor(n)) self:changed() end
+                end, true)
+            end }, { "Close" } },
+        })
     end)
     y = y + 38
-    local line = b.name .. ", age " .. ch.age .. (ch.deprived and (", DEPRIVED" .. (ch.deprivedWhy and (" (" .. ch.deprivedWhy .. ")") or "")) or "")
+    local who = type(ch.hire) == "table" and (ch.hire.role .. ", hireling, " .. ch.hire.wage .. " gp a day") or b.name
+    local line = who .. ", age " .. ch.age .. (ch.deprived and (", DEPRIVED" .. (ch.deprivedWhy and (" (" .. ch.deprivedWhy .. ")") or "")) or "")
         .. (ch.panicked and ", PANICKED" or "") .. (ch.down == "crit" and ", DYING" or ch.down == "dead" and ", DEAD" or "") .. "  \u{203A}"
     c:text(m, y, W - 2 * m, 24, line, UI.BUTTON, { align = "left", regular = true })
     c:hot(m, y - 4, W - 2 * m, 32, function() self:story() end)
@@ -324,13 +421,14 @@ function Screen:draw(c)
     y = y + 36
 
     -- The ten slots.
-    local slots, used = C.slots(ch)
-    UI.label(c, y, string.format("INVENTORY %d/%d   ARMOR %d", used, C.SLOTS, C.armor(ch)))
+    local slots, used, loaded, extra, onMount = C.slots(ch)
+    UI.label(c, y, string.format("INVENTORY %d/%d%s   ARMOR %d", used, C.SLOTS,
+        used >= C.SLOTS and " FULL: 0 HP" or "", C.armor(ch)))
     y = y + 30
     local rows = C.SLOTS / 2
     local sg = 6
     local petty = C.petty(ch)
-    local pettyH = #petty > 0 and 32 or 0
+    local pettyH = (#petty > 0 and 32 or 0) + (extra > 0 and 32 or 0)
     local sh = math.min(56, (barY - 12 - pettyH - y - (rows - 1) * sg) / rows)
     local sw = (W - 2 * m - sg) / 2
     for k, slot in ipairs(slots) do
@@ -350,8 +448,22 @@ function Screen:draw(c)
         c:hot(sx, sy, sw, sh, function() self:slotDialog(slot) end)
     end
     -- Petty items take no slot: a line under the slots, tap to use them.
+    local py = y + rows * (sh + sg) + 2
+    -- Mounts and vehicles carry the rest: a line, tap to see what they carry.
+    if extra > 0 then
+        local names = {}
+        for _, it in ipairs(ch.items) do
+            if not it.p and C.carries(it, ch) > 0 then table.insert(names, it.t:match("^(.-)%s*%(") or it.t) end
+        end
+        local load = {}
+        for _, i in ipairs(loaded) do table.insert(load, ch.items[i].t) end
+        local t = table.concat(names, ", ") .. string.format(" %d/%d", onMount, extra)
+            .. (#load > 0 and (": " .. table.concat(load, ", ")) or "") .. "  \u{203A}"
+        c:text(m, py, W - 2 * m, 26, t, c:fit(t, W - 2 * m, { UI.BUTTON, UI.TILE }, true), { align = "left", regular = true })
+        c:hot(m, py - 2, W - 2 * m, 30, function() self:mountDialog() end)
+        py = py + 32
+    end
     if #petty > 0 then
-        local py = y + rows * (sh + sg) + 2
         local t = "Petty: " .. table.concat(petty, ", ") .. "  \u{203A}"
         c:text(m, py, W - 2 * m, 26, t, c:fit(t, W - 2 * m, { UI.BUTTON, UI.TILE }, true), { align = "left", regular = true })
         c:hot(m, py - 2, W - 2 * m, 30, function() self:pettyDialog() end)

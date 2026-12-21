@@ -47,6 +47,8 @@ local function newDay(run, ended)
             end
         end
     end
+    -- Hirelings are paid by the day (Marketplace: Hirelings, per day).
+    for _, l in ipairs(C.payWages(run.party)) do table.insert(lines, l) end
     if #lines > 0 then J.add("A new day: " .. table.concat(lines, ". ") .. ".", "time") end
     return lines
 end
@@ -100,13 +102,15 @@ end
 
 --- Weather's toll on a journey (Weather Difficulty): extra watches, Fatigue
 -- for each, and whether travel is impossible. Unpleasant and Inclement cost
--- a watch (Cairn offers a Fatigue instead; the watch is taken here), and
--- Inclement and Extreme make the terrain a step harder.
+-- a Fatigue or a watch: the party's choice, `pay` ("fatigue", else the
+-- watch). Inclement and Extreme make the terrain a step harder.
 -- A sleep-deprived party (`tired`) also finds the terrain a step harder.
-function A.weatherToll(w, terrain, tired)
+function A.weatherToll(w, terrain, tired, pay)
     if w == "Catastrophic" then return 0, false, true end
     local extra, fatigue = 0, false
-    if w == "Unpleasant" or w == "Inclement" then extra = 1 end
+    if w == "Unpleasant" or w == "Inclement" then
+        if pay == "fatigue" then fatigue = true else extra = 1 end
+    end
     if w == "Extreme" then extra, fatigue = 1, true end
     local steps = ((w == "Inclement" or w == "Extreme") and 1 or 0) + (tired and 1 or 0)
     if terrain then extra = extra + math.max(0, math.min(3, terrain + steps) - math.max(1, terrain)) end
@@ -145,7 +149,8 @@ end
 
 --- Travel to point j of the region along a known path. Returns a line, or
 -- nil and why not. A way out takes the party into the region beyond.
-function A.travel(run, j, rng)
+-- `pay`: "fatigue" to pay Unpleasant or Inclement weather in Fatigue, not a watch.
+function A.travel(run, j, rng, pay)
     rng = rng or O.defaultRng
     local why0 = busy(run)
     if why0 then return nil, why0 end
@@ -154,7 +159,7 @@ function A.travel(run, j, rng)
     if not p then return nil, "No known path there." end
     if not run.time.weather then T.rollWeather(run.time, rng) end
     local weather = run.time.weather
-    local extra, fatigue, stopped = A.weatherToll(weather, p.terrain, sleepy(run))
+    local extra, fatigue, stopped = A.weatherToll(weather, p.terrain, sleepy(run), pay)
     if stopped then return nil, "Catastrophic weather: no one can travel today." end
     local _, w, lost = R.travel(g, j, rng)
     w = w + extra
@@ -174,7 +179,7 @@ function A.travel(run, j, rng)
         i = i + 1
         if run.time.day > day and i < w then
             local nw = run.time.weather
-            local e2, f2, stop2 = A.weatherToll(nw, p.terrain, sleepy(run))
+            local e2, f2, stop2 = A.weatherToll(nw, p.terrain, sleepy(run), pay)
             if stop2 then
                 w = w + 3
                 table.insert(why, "day " .. run.time.day .. " catastrophic: a day sheltering")
@@ -239,6 +244,27 @@ function A.supply(run, rng)
     local die, n, carried = C.supply(run.party, rng)
     local line = string.format("Foraged 1d%d: %d ration%s%s.", die, n, n == 1 and "" or "s",
         carried < n and (", only " .. carried .. " carried") or "")
+    J.add(line, "travel")
+    local e = watch(run, rng)
+    return line .. " Event: " .. e.name .. "."
+end
+
+--- Whether the party stands at a settlement, where the Marketplace is.
+function A.atSettlement(run)
+    local g = Run.region(run)
+    local p = g and g.points[g.at]
+    return p ~= nil and (p.type == "settlement" or p.base == "settlement")
+end
+
+--- Supply in a settlement: "spending gold and a full watch to resupply".
+-- The watch passes here; what each buys is chosen on the Marketplace.
+function A.resupply(run, rng)
+    rng = rng or O.defaultRng
+    local why = busy(run)
+    if why then return nil, why end
+    if not A.atSettlement(run) then return nil, "There is no market here: find a settlement." end
+    local g = Run.region(run)
+    local line = "A watch at the market of " .. g.points[g.at].name .. "."
     J.add(line, "travel")
     local e = watch(run, rng)
     return line .. " Event: " .. e.name .. "."

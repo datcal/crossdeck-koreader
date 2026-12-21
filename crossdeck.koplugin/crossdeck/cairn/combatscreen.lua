@@ -114,11 +114,11 @@ function Screen:foeMenu(fi)
             else
                 table.insert(items, { label, function()
                     local targets = {}
-                    for _, ch in ipairs(party) do
-                        table.insert(targets, { ch.name, function()
+                    for k, ch in ipairs(party) do
+                        if C.alive(ch) and not Cb.away(cb, k) then table.insert(targets, { ch.name, function()
                             Cb.foeAttack(cb, fi, ai, party, ch)
                             self:changed()
-                        end })
+                        end }) end
                     end
                     choose(f.name .. " attacks", targets)
                 end })
@@ -192,6 +192,23 @@ function Screen:pcMenu(i)
         UIManager:show(dialog)
         dialog:onShowKeyboard()
     end })
+    if Cb.canAct(cb, i, ch) and cb.round > 0 then
+        if ch.panicked then
+            table.insert(items, { "Calm down (WIL)", function() Cb.calm(cb, ch) self:changed() end })
+        end
+        table.insert(items, { "Retreat (DEX)", function() Cb.retreat(cb, i, ch) self:changed() end })
+    end
+    if C.alive(ch) and not ch.down and not ch.panicked and not Cb.away(cb, i) then
+        table.insert(items, { "Surrounded (WIL)", function()
+            Cb.panic(cb, ch, "surrounded by enemies") self:changed()
+        end })
+        table.insert(items, { "Great fear (WIL)", function()
+            Cb.panic(cb, ch, "facing a great fear") self:changed()
+        end })
+    end
+    if Cb.away(cb, i) then
+        table.insert(items, { "Back in fight", function() cb.fled[i] = nil self:changed() end })
+    end
     if ch.down == "crit" then
         table.insert(items, { "Tended: stabilized", function() ch.down = nil self:changed() end })
     end
@@ -245,7 +262,8 @@ function Screen:draw(c)
     for i, ch in ipairs(party) do
         local acts = Cb.canAct(cb, i, ch)
         local line = string.format("%d/%d HP  %d STR  %d AR", ch.hp, ch.maxhp, ch.str, C.armor(ch))
-            .. (ch.down == "crit" and "  DYING" or ch.down == "dead" and "  DEAD" or (cb.round == 1 and not acts) and "  WAITS" or "")
+            .. (ch.down == "crit" and "  DYING" or ch.down == "dead" and "  DEAD" or Cb.away(cb, i) and "  AWAY"
+                or ch.panicked and "  PANIC" or (cb.round == 1 and not acts) and "  WAITS" or "")
         row(c, m, y, W - 2 * m, rh, ch.name, line, not acts and cb.round > 0)
         c:hot(m, y, W - 2 * m, rh, function() self:pcMenu(i) end)
         y = y + rh + gap

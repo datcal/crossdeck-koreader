@@ -15,7 +15,13 @@ characters, as they are) against foes from the bestiary or made up.
   when half of them are down; a group saves once, on its best WIL (its
   leader's). A lone foe saves when it reaches 0 HP. A failed save: they flee.
 - Several PCs attacking one foe in a round: all the dice are rolled and the
-  single highest is kept (here: a later, higher roll deals only what it adds).
+  single highest is kept. The attacks come one at a time here, so a higher
+  roll later in the round takes the place of the lower one: the foe is as it
+  was before that roll, then takes the higher one.
+- A Bandit detachment's leader: if the leader dies, the others flee.
+- Retreat: a DEX save, and somewhere safe to run to; one who gets away is
+  out of the fight. Panic (surrounded, a great fear): a WIL save or 0 HP, no
+  act in the first round, attacks impaired; a WIL save as an action ends it.
 - Detachments: attacks on them by individuals are impaired; their attacks
   are enhanced and blast.
 
@@ -32,7 +38,7 @@ Cb.LOG = 40
 Cb.MAX_FOES = 8
 
 function Cb.new()
-    return { round = 0, foes = {}, log = {}, acts = {}, start = 0, first = false, half = false, hits = {} }
+    return { round = 0, foes = {}, log = {}, acts = {}, start = 0, first = false, half = false, hits = {}, fled = {} }
 end
 
 function Cb.valid(cb)
@@ -41,6 +47,7 @@ function Cb.valid(cb)
     -- Fields added later, or broken in a save: given back rather than lost.
     if type(cb.start) ~= "number" then cb.start = #cb.foes end
     if type(cb.hits) ~= "table" then cb.hits = {} end
+    if type(cb.fled) ~= "table" then cb.fled = {} end
     if cb.clears ~= nil and type(cb.clears) ~= "table" then cb.clears = nil end
     cb.first, cb.half = cb.first == true, cb.half == true
     for _, f in ipairs(cb.foes) do
@@ -50,6 +57,8 @@ function Cb.valid(cb)
         if type(f.armor) ~= "number" then f.armor = 0 end
         if type(f.wil) ~= "number" then f.wil = 10 end
         if type(f.state) ~= "string" then f.state = "fighting" end
+        if f.leader ~= nil then f.leader = f.leader == true or nil end
+        if f.band ~= nil and type(f.band) ~= "string" then f.band = nil end
         for i = #f.attacks, 1, -1 do
             local a = f.attacks[i]
             if type(a) ~= "table" or type(a.dice) ~= "table" or #a.dice == 0 then table.remove(f.attacks, i) end
@@ -85,7 +94,7 @@ function Cb.addFoe(cb, m)
     end
     local f = { name = m.name .. (n > 1 and (" " .. n) or ""), kind = m.name, hp = m.hp, maxhp = m.hp,
                 armor = m.armor, str = m.str, maxstr = m.str, dex = m.dex, wil = m.wil, attacks = {},
-                detachment = m.detachment or nil, state = "fighting" }
+                detachment = m.detachment or nil, leader = m.leader or nil, band = m.band, state = "fighting" }
     for _, a in ipairs(m.attacks) do
         table.insert(f.attacks, { name = a.name, dice = { unpack(a.dice) }, blast = a.blast, pierce = a.pierce })
     end
@@ -214,8 +223,9 @@ end
 
 --- A PC attacks foe fi with weapon w ({ dice }) in mode (nil, "enhanced",
 -- "impaired"). Attacks on a detachment are impaired. When another PC hit
--- the same foe this round, only the single highest roll counts: this one
--- deals what it adds over the earlier one, if anything. Returns the log line.
+-- the same foe this round, only the single highest roll counts: a lower one
+-- does nothing, a higher one takes the earlier one's place (the foe as it
+-- was before it, then this roll). Returns the log line.
 function Cb.pcAttack(cb, ch, w, mode, fi, rng)
     rng = rng or C.defaultRng
     local f = cb.foes[fi]
@@ -226,26 +236,72 @@ function Cb.pcAttack(cb, ch, w, mode, fi, rng)
     local prev = cb.hits[f.name]
     if prev and prev.round ~= cb.round then prev = nil end
     local dmg, how = Cb.rollDamage(w.dice, mode, rng)
-    local before = prev and math.max(0, prev.dmg - f.armor) or 0
     local line, down
     if prev and dmg <= prev.dmg then
         line = "lower than the " .. prev.dmg .. " already rolled on it this round: the highest is kept, no more damage"
     else
-        line, down = harm(f, dmg, f.armor, false, rng, before)
-        if prev then line = "keeps the highest roll (" .. dmg .. " over " .. prev.dmg .. "): " .. line end
-        cb.hits[f.name] = { round = cb.round, dmg = dmg }
+        local was = prev and prev.was or { hp = f.hp, str = f.str, moraled = f.moraled }
+        if prev then f.hp, f.str, f.moraled = was.hp, was.str, was.moraled end
+        line, down = harm(f, dmg, f.armor, false, rng)
+        if prev then line = "the highest roll is kept (" .. dmg .. " in place of " .. prev.dmg .. "): " .. line end
+        cb.hits[f.name] = { round = cb.round, dmg = dmg, was = was }
     end
     local out = log(cb, string.format("%s hits %s with %s (%s%s): %s", ch.name, f.name, w.name:lower(), how,
         mode and (", " .. mode) or "", line))
     if down then
         f.state = down
-        morale(cb, rng)
+        local band = {}
+        for _, o in ipairs(cb.foes) do
+            if f.leader and o.state == "fighting" and o.band ~= nil and o.band == f.band then table.insert(band, o) end
+        end
+        if #band > 0 then
+            -- Bandits: "If the leader dies, the others will flee."
+            for _, o in ipairs(band) do o.state = "fled" end
+            log(cb, f.name .. " falls: the others of the band flee!")
+        else
+            morale(cb, rng)
+        end
     elseif f.hp == 0 and Cb.standing(cb) == 1 and not f.moraled then
         -- A lone foe saves once, when it is brought to 0 HP.
         f.moraled = true
         morale(cb, rng, true)
     end
     return out
+end
+
+--- Retreat: PC i tries to run (a DEX save; the player names somewhere safe
+-- to run to). Away, they are out of the fight. Returns the log line.
+function Cb.retreat(cb, i, ch, rng)
+    rng = rng or C.defaultRng
+    local ok, r = save(ch.dex, rng)
+    if ok then cb.fled[i] = true end
+    return log(cb, string.format("%s tries to retreat: DEX save %d against %d, %s", ch.name, r, ch.dex,
+        ok and "gets away" or "cannot break away"))
+end
+
+--- Whether PC i got away.
+function Cb.away(cb, i) return cb.fled ~= nil and cb.fled[i] == true end
+
+--- Surrounded by enemies or facing a great fear: a WIL save or panic (0
+-- HP, no act in the first round, attacks impaired). Returns the log line.
+function Cb.panic(cb, ch, why, rng)
+    rng = rng or C.defaultRng
+    local ok, r = save(ch.wil, rng)
+    if not ok then
+        ch.panicked = true
+        ch.hp = 0
+    end
+    return log(cb, string.format("%s, %s: WIL save %d against %d, %s", ch.name, why, r, ch.wil,
+        ok and "holds" or "panics (0 HP, attacks impaired)"))
+end
+
+--- A panicked PC's action: a WIL save to overcome it. Returns the log line.
+function Cb.calm(cb, ch, rng)
+    rng = rng or C.defaultRng
+    local ok, r = save(ch.wil, rng)
+    if ok then ch.panicked = nil end
+    return log(cb, string.format("%s tries to master the panic: WIL save %d against %d, %s", ch.name, r, ch.wil,
+        ok and "calm again" or "still panicked"))
 end
 
 --- Foe fi attacks with its attack ai: a blast hits every PC (each rolled
@@ -257,9 +313,11 @@ function Cb.foeAttack(cb, fi, ai, party, ch, mode, rng)
     -- A detachment's attacks on individuals are enhanced and blast.
     if f.detachment then mode = shift(mode, "enhanced") end
     local targets = (a.blast or f.detachment) and party or { ch }
+    local away = {}
+    for k, p in ipairs(party) do if Cb.away(cb, k) then away[p] = true end end
     local lines = {}
     for _, t in ipairs(targets) do
-      if C.alive(t) then
+      if C.alive(t) and not away[t] then
         local dmg, how = Cb.rollDamage(a.dice, mode, rng)
         local line, down = harm(t, dmg, a.pierce and 0 or C.armor(t), true, rng)
         if down then t.down = down end
@@ -305,7 +363,7 @@ end
 
 --- Whether PC i may act this round.
 function Cb.canAct(cb, i, ch)
-    if ch.down or ch.str <= 0 then return false end
+    if ch.down or ch.str <= 0 or Cb.away(cb, i) then return false end
     return cb.round ~= 1 or cb.acts[i] ~= false
 end
 
