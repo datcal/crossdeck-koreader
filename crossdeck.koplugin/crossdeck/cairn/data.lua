@@ -33,7 +33,11 @@ return {
                     rows = {
                         {
                             t = "There was an explosion, and you lost your sense of smell. Well, almost: you can sniff out gold as a pig does truffles. Take a Tin of Snuff (6 uses) to dampen the impact. Use it every day or become deprived.",
-                            items = { "Tin of Snuff" },
+                            items = {
+                                {
+                                    t = "Tin of Snuff (6 uses)",
+                                },
+                            },
                         },
                         {
                             t = "You dematerialized a beloved pet. Now it follows you around, invisible but always present. Although it cannot interact with the physical realm, you are able to share its senses. (Add a Fatigue each time.) It follows basic commands.",
@@ -45,15 +49,31 @@ return {
                         },
                         {
                             t = "You were adept at creating fake gold, which is almost as good. Eventually, your ruse was discovered, and you had to make a hasty retreat. Take a heavy Metal Ingot and Gold Powder (3 uses).",
-                            items = { "Metal Ingot", "Gold Powder" },
+                            items = {
+                                {
+                                    t = "Metal Ingot",
+                                },
+                                {
+                                    t = "Gold Powder (3 uses)",
+                                },
+                            },
                         },
                         {
                             t = "Your alchemical recipe worked, but a rival stole the blueprint before your claims could be proven. Take a prototype Blunderbuss (d12, blast, bulky) that takes one round to reload, and a taste for revenge.",
-                            items = { "Blunderbuss" },
+                            items = {
+                                {
+                                    t = "Blunderbuss (d12, blast, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "Ridiculed for discovering how to turn gold into lead, you were a laughing stock. Take a bottle of Universal Solvent (2 uses) that dissolves anything it touches into its constituent parts.",
-                            items = { "Universal Solvent" },
+                            items = {
+                                {
+                                    t = "Universal Solvent (2 uses)",
+                                },
+                            },
                         },
                     },
                 },
@@ -120,27 +140,38 @@ return {
                     rows = {
                         {
                             t = "You have a replacement eye that can magnify objects, act as a telescope, and provide minimal night vision. You cannot wear anything metal on your head, and the presence of strong magnets make you deprived.",
-                            items = { "eye" },
+                            items = {  },
                         },
                         {
                             t = "One foot is mostly metal (kick, d6), and you treat some Tough terrain as Easy. Carry a Oil Can (6 uses). Without a daily application, you are deprived and noisy.",
-                            items = { "foot", "Easy", "Oil Can" },
+                            items = {
+                                {
+                                    t = "Oil Can (6 uses)",
+                                },
+                            },
                         },
                         {
                             t = "One of your fingers has been swapped, the bone replaced by gold and iron. Take a Hook and a Screwdriver that can attach to the fingertip.",
-                            items = { "Hook", "Screwdriver" },
+                            items = {
+                                {
+                                    t = "Hook",
+                                },
+                                {
+                                    t = "Screwdriver",
+                                },
+                            },
                         },
                         {
                             t = "Both ears have been surgically enhanced, tripling your hearing. You can focus on a specific sound, such as a conversation, at a great distance. You wear an ear flap to protect against sudden loud noises (WIL save to avoid temporary paralysis).",
-                            items = { "ears" },
+                            items = {  },
                         },
                         {
                             t = "Your chest is lined with alchemical sigils, toughening the skin (1 Armor). Wearing other metallic armor nullifies the effect.",
-                            items = { "chest" },
+                            items = {  },
                         },
                         {
                             t = "One arm is fully metal and comes off at the shoulder. It can be used as a weapon (d8, bulky when not attached) and can move independently if you are within sight of it.",
-                            items = { "arm" },
+                            items = {  },
                         },
                     },
                 },
@@ -235,27 +266,27 @@ return {
                     rows = {
                         {
                             t = "That there is far more to the world than meets the eye. With quiet concentration, you can borrow the senses of a nearby creature of your specialty.",
-                            items = { "specialty" },
+                            items = {  },
                         },
                         {
                             t = "That the behavior of beasts is a language in itself. When observing beasts of your specialty you gain insight into weather patterns and impending disasters.",
-                            items = { "specialty" },
+                            items = {  },
                         },
                         {
                             t = "That the pulse of the hunt is a powerful impulse. You have a sense for when predators, even those not of your specialty are near.",
-                            items = { "not of your specialty" },
+                            items = {  },
                         },
                         {
                             t = "That the land is a language unto itself. Your chance of becoming lost in a terrain dominated by the beasts of your specialty is reduced by one step (e.g. 4-in-6 becomes 3-in-6).",
-                            items = { "specialty" },
+                            items = {  },
                         },
                         {
                             t = "That nature's symphony can be heard if you attune to its rhythm. When surrounded by creatures of your specialty, they can alert you to approaching danger before it arrives.",
-                            items = { "specialty" },
+                            items = {  },
                         },
                         {
                             t = "That survival is all about adaptability. Once per day, you may take on a simple feature from a creature of your specialty (webbed fingers, night vision, etc.). Add a Fatigue each time.",
-                            items = { "specialty" },
+                            items = {  },
                         },
                     },
                 },
@@ -289,27 +320,53 @@ return {
                     rows = {
                         {
                             t = "A crow-shaped amulet. You can ask a question of the dead but must add a Fatigue each time. They do not always speak truthfully.",
-                            items = { "crow-shaped amulet" },
+                            items = {
+                                {
+                                    t = "crow-shaped amulet",
+                                },
+                            },
                         },
                         {
                             t = "A mortal wound from a freed revenant. You were healed, but the disfigurement has made you a pariah. You require neither air nor sustenance but are still subject to pain and death. Trapped between worlds, the dead see you as one of their own.",
-                            items = { "mortal wound" },
+                            items = {  },
                         },
                         {
                             t = "A Blood Pail (bulky) from a local death-cult. Empty it to raise a servant built from whatever is buried below, with 6 HP, 1 Armor, 13 STR, 11 DEX, 4 WIL, and shard fists (d8+d8). Only one servant can be raised at a time. If destroyed, you permanently lose 1d4 STR. Recharge: Fill with the blood of a dying warrior.",
-                            items = { "Blood Pail" },
+                            items = {
+                                {
+                                    t = "Blood Pail (bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "A burial wagon (+6 slots, slow) from your last job. It came with a stubborn old donkey (+4 slots, only +2 slots if pulling wagon).",
-                            items = { "burial wagon", "donkey" },
+                            items = {
+                                {
+                                    t = "burial wagon (+6 slots, slow)",
+                                    p = true,
+                                },
+                                {
+                                    t = "donkey (+4 slots, only +2 slots if pulling wagon)",
+                                    p = true,
+                                },
+                            },
                         },
                         {
                             t = "The Detect Magic Spellbook, stolen from an ancient library. Your family worked in service to an obscure underworld deity, but you lost your faith. Though exiled, you continue to serve, even as an apostate. Detect Magic: You can see or hear nearby magical auras. Becomes warm to the touch when magic is used nearby.",
-                            items = { "Detect Magic" },
+                            items = {
+                                {
+                                    t = "Spellbook: Detect Magic",
+                                },
+                            },
                         },
                         {
                             t = "A plague doctor's mask, after its owner succumbed to the disease that wiped out everyone you once knew. They should have kept it on.",
-                            items = { "plague doctor's mask" },
+                            items = {
+                                {
+                                    t = "plague doctor's mask",
+                                },
+                            },
                         },
                     },
                 },
@@ -377,27 +434,55 @@ return {
                     rows = {
                         {
                             t = "A noble's summer home. The place was full of fancy wine (+20gp) but not much else. Take Fence Cutters.",
-                            items = { "Fence Cutters" },
+                            items = {
+                                {
+                                    t = "Fence Cutters",
+                                },
+                            },
                         },
                         {
                             t = "A bank. (You were caught.) You bear a brand only visible by firelight, and anyone who sees the mark can ask you for a beer. Take Retractable Wires.",
-                            items = { "Retractable Wires" },
+                            items = {
+                                {
+                                    t = "Retractable Wires",
+                                },
+                            },
                         },
                         {
                             t = "A guild warehouse. Take a Ladder (bulky, 10ft) and Blinding Powder (1 use).",
-                            items = { "Ladder", "Blinding Powder" },
+                            items = {
+                                {
+                                    t = "Ladder (bulky, 10ft)",
+                                    b = true,
+                                },
+                                {
+                                    t = "Blinding Powder (1 use)",
+                                },
+                            },
                         },
                         {
                             t = "Moneylender. Someone beat you to the job but left behind a Scroll of Arcane Eye (petty). Arcane Eye: You can see through a magical floating eyeball that flies around at your command.",
-                            items = { "Scroll" },
+                            items = {
+                                {
+                                    t = "Scroll",
+                                },
+                            },
                         },
                         {
                             t = "Constable's quarters. You escaped but left some friends behind. Take Strong Silk Rope (30ft) and a queasy feeling.",
-                            items = { "Strong Silk Rope" },
+                            items = {
+                                {
+                                    t = "Strong Silk Rope (30ft)",
+                                },
+                            },
                         },
                         {
                             t = "A university. You were seen but not pursued. You still don't know why. Take Smoke Pellets (3 uses).",
-                            items = { "Smoke Pellets" },
+                            items = {
+                                {
+                                    t = "Smoke Pellets (3 uses)",
+                                },
+                            },
                         },
                     },
                 },
@@ -464,27 +549,48 @@ return {
                     rows = {
                         {
                             t = "A voracious swarm of pests that swallowed crops and animals alike. With nothing to defend, you left. Take Gale Seed Extract (3 uses). Ingesting it lets you sprint with a speed four times your regular rate. Afterward you add two Fatigue.",
-                            items = { "Gale Seed Extract" },
+                            items = {
+                                {
+                                    t = "Gale Seed Extract (3 uses)",
+                                },
+                            },
                         },
                         {
                             t = "A crop spirit, angered by a poor tithing. The fires consumed nearly everything, and afterward you were able to gather a pouch of Fireseeds (d8, blast, 4 uses).",
-                            items = { "Fireseeds" },
+                            items = {
+                                {
+                                    t = "Fireseeds (d8, blast, 4 uses)",
+                                },
+                            },
                         },
                         {
                             t = "An antlered, toothy demon that nearly ended you. Take a blood-stained Bone Knife (d6). On Critical Damage, its next attack becomes enhanced from contact with blood.",
-                            items = { "Bone Knife" },
+                            items = {
+                                {
+                                    t = "Bone Knife (d6)",
+                                },
+                            },
                         },
                         {
                             t = "The Withering, a type of stem rot from the Roots. Take a Diseased Crop (6 uses) that quickly decays any plant it touches.",
-                            items = { "Roots", "Diseased Crop" },
+                            items = {
+                                {
+                                    t = "Diseased Crop (6 uses)",
+                                },
+                            },
                         },
                         {
                             t = "Wolves, or so you thought. You are now a Werewolf [8 HP, 15 STR, 14 DEX, claws (d6+d6), bite (d8)]. Your WIL remains the same. You can turn at will (once per day) but must make a WIL save to revert. Anyone left alive from your attacks must make a WIL save to avoid infection.",
-                            items = { "Werewolf" },
+                            items = {  },
                         },
                         {
                             t = "Crop thieves. Not all of them survived, but you were outnumbered. Start with +d4 HP and a Cusped Falchion (d8).",
-                            items = { "Cusped Falchion" },
+                            items = {
+                                {
+                                    t = "Cusped Falchion (d8)",
+                                },
+                            },
+                            hp = 4,
                         },
                     },
                 },
@@ -550,27 +656,27 @@ return {
                     rows = {
                         {
                             t = "War. If you are first to attack, your bow gains the blast property for the first round.",
-                            items = { "War" },
+                            items = {  },
                         },
                         {
                             t = "Falconry. You keep a falcon [3 hp, 5 STR, 16 DEX, 4 WIL, claws (d6+d6), bite (d8)]. It only eats live game.",
-                            items = { "Falconry" },
+                            items = {  },
                         },
                         {
                             t = "Hunting. When taking the Supply action, your ability to secure Rations increases by one step (e.g. 1d4 becomes 1d6).",
-                            items = { "Hunting", "Rations", "one step" },
+                            items = {  },
                         },
                         {
                             t = "Tournaments. Attacks with your bow are enhanced if the target is immobile.",
-                            items = { "Tournaments" },
+                            items = {  },
                         },
                         {
                             t = "Training. If you are the first to attack, melee attacks against you are impaired until you take STR damage.",
-                            items = { "Training" },
+                            items = {  },
                         },
                         {
                             t = "Scouting. When taking the Travel action, your presence decreases the chance of getting lost by one step (e.g. 4-in-6 becomes 3-in-6).",
-                            items = { "Scouting" },
+                            items = {  },
                         },
                     },
                 },
@@ -579,27 +685,59 @@ return {
                     rows = {
                         {
                             t = "Western Yew (d6, bulky). Can be wielded as a blunt weapon (d6). Noisy.",
-                            items = { "Western Yew" },
+                            items = {
+                                {
+                                    t = "Western Yew (d6, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "Sessile Oak (d8, bulky). Slams into targets. On Critical Damage something is torn off.",
-                            items = { "Sessile Oak" },
+                            items = {
+                                {
+                                    t = "Sessile Oak (d8, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "Stone Pine (d6, bulky). Produces one use of Sticky Sap per day. The sap is highly explosive.",
-                            items = { "Stone Pine", "Sticky Sap" },
+                            items = {
+                                {
+                                    t = "Stone Pine (d6, bulky)",
+                                    b = true,
+                                },
+                                {
+                                    t = "Sticky Sap",
+                                },
+                            },
                         },
                         {
                             t = "White Ash (d6, bulky). Can be used in place of a shield in melee combat (+1 Armor).",
-                            items = { "White Ash" },
+                            items = {
+                                {
+                                    t = "White Ash (d6, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "Striped Bamboo (d6). Collapsible, it only requires one slot (but still requires both hands).",
-                            items = { "Striped Bamboo" },
+                            items = {
+                                {
+                                    t = "Striped Bamboo (d6)",
+                                },
+                            },
                         },
                         {
                             t = "Wych Elm (d6, bulky). Protects the bearer from poisons and toxins, so long as they are holding it.",
-                            items = { "Wych Elm" },
+                            items = {
+                                {
+                                    t = "Wych Elm (d6, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                     },
                 },
@@ -637,27 +775,67 @@ return {
                     rows = {
                         {
                             t = "An old hunter. You were both quite happy, until it all ended. Take a Weathered Longbow (d8, bulky) and a Leather Jerkin (1 Armor).",
-                            items = { "Weathered Longbow", "Leather Jerkin" },
+                            items = {
+                                {
+                                    t = "Weathered Longbow (d8, bulky)",
+                                    b = true,
+                                },
+                                {
+                                    t = "Leather Jerkin (1 Armor)",
+                                },
+                            },
                         },
                         {
                             t = "A wizened apothecary, who taught you the healing arts but maintained a clinical detachment. Take a Healing Unguent (restores d4 STR, 1 use).",
-                            items = { "Healing Unguent" },
+                            items = {
+                                {
+                                    t = "Healing Unguent (restores d4 STR, 1 use)",
+                                },
+                            },
                         },
                         {
                             t = "A druid, who taught you the language of trees. When it came time to , you took with you only a Gnarled Staff (d8) and left a promise that one day you would return.",
-                            items = { "Gnarled Staff" },
+                            items = {
+                                {
+                                    t = "Gnarled Staff (d8)",
+                                },
+                            },
                         },
                         {
                             t = "A gruff blacksmith from a sleepy river town. You were always kept at arm's length. Now the forge is cold, and you've moved on. Take a Smith's Apron (petty) and a set of Oft-mended Chain Mail (2 Armor, bulky).",
-                            items = { "Smith's Apron", "Oft-mended Chain Mail" },
+                            items = {
+                                {
+                                    t = "Smith's Apron (petty)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Oft-mended Chain Mail (2 Armor, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "A troupe of traveling entertainers. For a time, they were like family to you. One day you woke up and they were gone with no explanation. Take a Storybook, a Dagger (d6), and some burning questions.",
-                            items = { "Storybook", "Dagger" },
+                            items = {
+                                {
+                                    t = "Storybook",
+                                },
+                                {
+                                    t = "Dagger (d6)",
+                                },
+                            },
                         },
                         {
                             t = "The monks of a secluded forest monastery. When their rules became too strict, and you snuck away. Take a Monk's Habit (warm, petty) and a Spellbook of Control Plants. Control Plants: Nearby plants and trees obey you and gain the ability to move at a slow pace. Leaves grow along the spine, and it smells faintly of decay.",
-                            items = { "Monk's Habit", "Spellbook" },
+                            items = {
+                                {
+                                    t = "Monk's Habit (warm, petty)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Spellbook",
+                                },
+                            },
                         },
                     },
                 },
@@ -720,27 +898,51 @@ return {
                     rows = {
                         {
                             t = "Shrieking Trumpet. When exposed to light, it screams so loudly that all nearby attacks (including your own) are impaired. 2 uses.",
-                            items = { "Shrieking Trumpet" },
+                            items = {
+                                {
+                                    t = "Shrieking Trumpet",
+                                },
+                            },
                         },
                         {
                             t = "Torch Fungus. When crushed, it creates a cold blue light for a short while. 2 uses.",
-                            items = { "Torch Fungus" },
+                            items = {
+                                {
+                                    t = "Torch Fungus",
+                                },
+                            },
                         },
                         {
                             t = "Murderous Truffle. Pungent, highly toxic, and very rare (worth 50gp to assassins). Illegal pretty much everywhere. 1 use.",
-                            items = { "Murderous Truffle" },
+                            items = {
+                                {
+                                    t = "Murderous Truffle",
+                                },
+                            },
                         },
                         {
                             t = "Hellcap. Exposure to its aroma causes intense nausea and vomiting. Either way, it clears the room. Bottled (1 use).",
-                            items = { "Hellcap" },
+                            items = {
+                                {
+                                    t = "Hellcap",
+                                },
+                            },
                         },
                         {
                             t = "Sproutcup. Ingest to shrink down to the size of a mouse. (Your belongings stay the same size.) You return to normal size within the hour, often in fits and starts. 1 use.",
-                            items = { "Sproutcup" },
+                            items = {
+                                {
+                                    t = "Sproutcup",
+                                },
+                            },
                         },
                         {
                             t = "Rootflower. A white fungus found only on corpses deep underground. Ingest to restore d6 WIL. You will dream of the dead and their stories. 1 use.",
-                            items = { "Rootflower" },
+                            items = {
+                                {
+                                    t = "Rootflower",
+                                },
+                            },
                         },
                     },
                 },
@@ -807,27 +1009,44 @@ return {
                     rows = {
                         {
                             t = "An ill-tempered forest spirit cursed you for stealing, marking you as an enemy of their kind. Take a Bezoar Stone. Ingesting it cures any poison (1 use, unless retrieved).",
-                            items = { "Bezoar Stone" },
+                            items = {
+                                {
+                                    t = "Bezoar Stone",
+                                },
+                            },
                         },
                         {
                             t = "A close friend disappeared into the forest. Now you see their face in any tea you brew. Take a Soporific Concoction (3 uses).",
-                            items = { "Soporific Concoction" },
+                            items = {
+                                {
+                                    t = "Soporific Concoction (3 uses)",
+                                },
+                            },
                         },
                         {
                             t = "You were poisoned, losing your sense of taste and smell. You can now withstand noxious fumes and always carry Antitoxin (2 uses).",
-                            items = { "Antitoxin" },
+                            items = {
+                                {
+                                    t = "Antitoxin (2 uses)",
+                                },
+                            },
                         },
                         {
                             t = "Your radical experiments turned your skin green, and you now gain nourishment as a plant. You don't need Rations, but a day without sufficient sunlight and water leaves you deprived.",
-                            items = { "Rations" },
+                            items = {  },
                         },
                         {
                             t = "Your impressive corpseflower won a local contest then promptly killed a judge. You fled, but not without the Prize Money (100gp) and a warrant for your arrest.",
-                            items = { "Prize Money (100gp)" },
+                            items = {  },
+                            gold = 100,
                         },
                         {
                             t = "You created a restorative tincture that also causes accidental infertility. Take a Healing Potion that completely restores STR. Only you know of its unintended side-effects.",
-                            items = { "Healing Potion" },
+                            items = {
+                                {
+                                    t = "Healing Potion",
+                                },
+                            },
                         },
                     },
                 },
@@ -893,27 +1112,40 @@ return {
                     rows = {
                         {
                             t = "A Black Rose Fiddle (bulky). Its music causes intense sadness and immobility in nearby mortals. (Others are merely fascinated.) You don't know how to play.",
-                            items = { "Black Rose Fiddle" },
+                            items = {
+                                {
+                                    t = "Black Rose Fiddle (bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "Paper legs. You are extremely light, and can fall a few stories without getting hurt. Try to avoid tearing them or getting them wet.",
-                            items = { "Paper legs" },
+                            items = {  },
                         },
                         {
                             t = "A Living Nightmare that dwells within you but manifests whenever you are in danger. It has your same Attributes and HP and attacks with claws (d8+d8). It disappears on Critical Damage (take 1d4 WIL damage), re-appearing again on the next full moon.",
-                            items = { "Living Nightmare", "Attributes" },
+                            items = {  },
                         },
                         {
                             t = "A Raven Familiar [8 HP, 3 STR, 11 DEX, 13 WIL, beak, (d6)]. It speaks as an intelligent being and is entirely devoted to you.",
-                            items = { "Raven Familiar" },
+                            items = {  },
                         },
                         {
                             t = "A Briar Thorn. It can pierce any organic material (quite painfully) but when removed leaves no trace of the intrusion.",
-                            items = { "Briar Thorn" },
+                            items = {
+                                {
+                                    t = "Briar Thorn",
+                                },
+                            },
                         },
                         {
                             t = "A Fae creature's True Name. Use it to summon its owner for an act of great service, but only once. It could also fetch a hefty price, from the right buyer.",
-                            items = { "True Name" },
+                            items = {
+                                {
+                                    t = "True Name",
+                                },
+                            },
                         },
                     },
                 },
@@ -981,27 +1213,47 @@ return {
                     rows = {
                         {
                             t = "Order of the Crossroads. Take a Pocket Leyfinder. It points to nearby ley lines and other sources of arcane power. If you lose it, the punishment is death.",
-                            items = { "Order of the Crossroads", "Pocket Leyfinder" },
+                            items = {
+                                {
+                                    t = "Pocket Leyfinder",
+                                },
+                            },
                         },
                         {
                             t = "Order of the Bleeding Star. Take a Star-Iron Mace (d8). It shines faintly in darkness and becomes very hot in the presence of witchcraft.",
-                            items = { "Order of the Bleeding Star", "Star-Iron Mace" },
+                            items = {
+                                {
+                                    t = "Star-Iron Mace (d8)",
+                                },
+                            },
                         },
                         {
                             t = "Order of the Glass Sigil. Take a short sword (d8) and chainmail (2 Armor, bulky). You have contacts in most towns (the more rural, the better) willing to provide aid, food, or even weapons.",
-                            items = { "Order of the Glass Sigil" },
+                            items = {  },
                         },
                         {
                             t = "Order of the Blank Eye. Take a Voidglass Shard. Peer through it to see invisible marks, creatures, and other magical effects. Lose the use of your eye for an hour afterwards (you are deprived).",
-                            items = { "Order of the Blank Eye", "Voidglass Shard" },
+                            items = {
+                                {
+                                    t = "Voidglass Shard",
+                                },
+                            },
                         },
                         {
                             t = "Order of Canaas. Once per day, you can change into a wolf. Take a Quicksilver Chain. Without it, you are unable to shift back.",
-                            items = { "Order of Canaas", "Quicksilver Chain" },
+                            items = {
+                                {
+                                    t = "Quicksilver Chain",
+                                },
+                            },
                         },
                         {
                             t = "Order of the Silent Veil. Take a Quell Stone (2 uses) wrapped in burlap. Extinguishes any nearby flames once exposed to air.",
-                            items = { "Order of the Silent Veil", "Quell Stone" },
+                            items = {
+                                {
+                                    t = "Quell Stone (2 uses)",
+                                },
+                            },
                         },
                     },
                 },
@@ -1010,27 +1262,32 @@ return {
                     rows = {
                         {
                             t = "Honesty. Choose a weapon type (blunt, blade, etc). Attacks against you of this type are impaired. If your vow is broken, you lose d4 WIL.",
-                            items = { "Honesty", "weapon type" },
+                            items = {  },
                         },
                         {
                             t = "Poverty. You carry the Disassemble Spellbook. Only you can use it. If your vow is broken, it explodes (d12 STR damage). Disassemble: Any of your body parts may be detached and reattached at will, without causing pain or damage. You can still control them. Regenerates any torn or defaced pages.",
-                            items = { "Poverty", "Spellbook" },
+                            items = {
+                                {
+                                    t = "Spellbook",
+                                },
+                            },
                         },
                         {
                             t = "Selflessness. You are immune to mind-altering magical effects, such as charm, hatred, frenzy, and so on. If you break this vow, you lose d6 WIL.",
-                            items = { "Selflessness", "mind-altering magical effects" },
+                            items = {  },
                         },
                         {
                             t = "Mercy. Choose a weapon type (blunt, blade, etc). Attacks with this weapon are enhanced. If your vow is broken, you can never use that weapon type again.",
-                            items = { "Mercy", "weapon type" },
+                            items = {  },
                         },
                         {
                             t = "Charity. Once per day you can shrug off a Fatigue. If your vow is ever broken, you permanently lose one inventory slot.",
-                            items = { "Charity" },
+                            items = {  },
                         },
                         {
                             t = "Valor. The first time you inflict Critical Damage, you receive +d4 HP, returning to the previous limit at the end of combat. If your vow is broken, you die.",
-                            items = { "Valor" },
+                            items = {  },
+                            hp = 4,
                         },
                     },
                 },
@@ -1067,27 +1324,55 @@ return {
                     rows = {
                         {
                             t = "Despite your training in the deadly arts, an actor died and you were blamed. Take a light-weight Rapier (d6) and a false identity.",
-                            items = { "Rapier" },
+                            items = {
+                                {
+                                    t = "Rapier (d6)",
+                                },
+                            },
                         },
                         {
                             t = "The crowd loved your catchy tune about a noble and his romantic failings. The noble in question, not so much. Take the Read Mind Spellbook and a warrant for your arrest. Read Mind: You can hear the surface thoughts of nearby creatures. Long-term possession can cause the reader to mistake the thoughts of others as their own.",
-                            items = { "Spellbook" },
+                            items = {
+                                {
+                                    t = "Spellbook",
+                                },
+                            },
                         },
                         {
                             t = "Your debut composition reduced the audience to a gibbering mess, murmuring of bright creatures descending from the night sky. Later you noticed that the notes resembled stellar constellations. Take a Book On Astronomy, and a lot of questions.",
-                            items = { "Book On Astronomy" },
+                            items = {
+                                {
+                                    t = "Book On Astronomy",
+                                },
+                            },
                         },
                         {
                             t = "You mocked a forgotten trickster god and were cursed for it. You speak only in perfect rhyme. Ironically, this has only made you more popular among your peers. Take a Thesaurus (20gp). Without it, you are deprived.",
-                            items = { "Thesaurus" },
+                            items = {
+                                {
+                                    t = "Thesaurus (20gp)",
+                                },
+                            },
                         },
                         {
                             t = "You were scarred in an on-stage accident. The crowd cheered, thinking it was part of the act. Take well-worn Stage Mail (1 Armor), a memorable scar, and a fear of applause.",
-                            items = { "Stage Mail" },
+                            items = {
+                                {
+                                    t = "Stage Mail (1 Armor)",
+                                },
+                            },
                         },
                         {
                             t = "Your respectable puppeteering skills were matched only by your mimicry. You were so good you were branded a witch (literally) and banished. Take an Uncanny Hand-Puppet and a Rabbit Skull (petty) that protects against charms.",
-                            items = { "Uncanny Hand-Puppet", "Rabbit Skull" },
+                            items = {
+                                {
+                                    t = "Uncanny Hand-Puppet",
+                                },
+                                {
+                                    t = "Rabbit Skull (petty)",
+                                    p = true,
+                                },
+                            },
                         },
                     },
                 },
@@ -1155,6 +1440,7 @@ return {
                         {
                             t = "You build small contraptions for local guilds (and don't ask too many questions). Take an extra 40gp and a wanted poster with your face on it. Given time and materials, you can open almost any door or vault.",
                             items = {  },
+                            gold = 40,
                         },
                         {
                             t = "You deal in home goods and tools, hawking your wares to townspeople across the lands. Take 20gp worth of items from the gear table. You are fluent in the Traveler's Cant.",
@@ -1162,19 +1448,59 @@ return {
                         },
                         {
                             t = "You were a military smelter, before peace destroyed your livelihood. Take a smelting hammer (d10, bulky) and a tin helm (+1 Armor). Given time and adequate materials, you can repair armor.",
-                            items = { "smelting hammer", "tin helm" },
+                            items = {
+                                {
+                                    t = "smelting hammer (d10, bulky)",
+                                    b = true,
+                                },
+                                {
+                                    t = "tin helm (+1 Armor)",
+                                },
+                            },
                         },
                         {
                             t = "You sell rare and quality items to monasteries and nobles alike. Take a Spyglass, a Necklace (petty) worth 20gp, and a Scroll of Mirrorwalk (petty).",
-                            items = { "Spyglass", "Necklace", "Scroll" },
+                            items = {
+                                {
+                                    t = "Spyglass",
+                                },
+                                {
+                                    t = "Necklace (petty)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Scroll",
+                                },
+                            },
                         },
                         {
                             t = "You offer protection as a service, quietly watching for threats as money exchanges hands. You start with +d4 HP, and carry a Long Sword (d10, bulky) and a Gambeson (+1 Armor).",
-                            items = { "+d4 HP", "Long Sword", "Gambeson" },
+                            items = {
+                                {
+                                    t = "Long Sword (d10, bulky)",
+                                    b = true,
+                                },
+                                {
+                                    t = "Gambeson (+1 Armor)",
+                                },
+                            },
+                            hp = 4,
                         },
                         {
                             t = "You scavenge raw tin and iron from battlefields, pulling teeth from still-twitching corpses. Start with a young Donkey (+4 slots, slow), a Crossbow (d8 damage, bulky), and a Saw (d6).",
-                            items = { "Donkey", "Crossbow", "Saw" },
+                            items = {
+                                {
+                                    t = "Donkey (+4 slots, slow)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Crossbow (d8 damage, bulky)",
+                                    b = true,
+                                },
+                                {
+                                    t = "Saw (d6)",
+                                },
+                            },
                         },
                     },
                 },
@@ -1242,23 +1568,56 @@ return {
                         },
                         {
                             t = "As a convict, the Oath was simply a means of avoiding punishment. Take a set of Lockpicks and the Key (petty) to a safehouse.",
-                            items = { "Lockpicks", "Key" },
+                            items = {
+                                {
+                                    t = "Lockpicks",
+                                },
+                                {
+                                    t = "Key (petty)",
+                                    p = true,
+                                },
+                            },
                         },
                         {
                             t = "Noble-born, you joined to escape family trouble. Take a Goosefelt Tarp (fits two) that you stole before leaving home.",
-                            items = { "Goosefelt Tarp" },
+                            items = {
+                                {
+                                    t = "Goosefelt Tarp (fits two)",
+                                },
+                            },
                         },
                         {
                             t = "When your family lost everything, you took the Oath to avoid becoming a burden. Take extra Rations (3 uses) and a brace of Throwing Knives (d6).",
-                            items = { "Rations", "Throwing Knives" },
+                            items = {
+                                {
+                                    t = "Rations (3 uses)",
+                                },
+                                {
+                                    t = "Throwing Knives (d6)",
+                                },
+                            },
                         },
                         {
                             t = "Your life was saved by a member of the Marchguard, and you were inspired to join their ranks. Take a Snare Trap and a Sketchbook filled with detailed drawings.",
-                            items = { "Snare Trap", "Sketchbook" },
+                            items = {
+                                {
+                                    t = "Snare Trap",
+                                },
+                                {
+                                    t = "Sketchbook",
+                                },
+                            },
                         },
                         {
                             t = "You were in a dark place and decided that your life needed a little direction. You're still not so sure it was the right choice. Take an Oilskin Coat and Mapping Paper.",
-                            items = { "Oilskin Coat", "Mapping Paper" },
+                            items = {
+                                {
+                                    t = "Oilskin Coat",
+                                },
+                                {
+                                    t = "Mapping Paper",
+                                },
+                            },
                         },
                     },
                 },
@@ -1308,6 +1667,7 @@ return {
                 {
                     t = "Cart (+4 slots, bulky when pulled)",
                     b = true,
+                    p = true,
                 },
                 {
                     t = "Trick Playing Cards",
@@ -1326,19 +1686,43 @@ return {
                     rows = {
                         {
                             t = "Your \"patients\" kept reporting miraculous recoveries, despite your lack of training. Start with Bandages (3 uses) and a knack for healing.",
-                            items = { "Bandages" },
+                            items = {
+                                {
+                                    t = "Bandages (3 uses)",
+                                },
+                            },
                         },
                         {
                             t = "After seducing a wealthy patron, their family hired a criminal gang to retrieve you. You got away and need to lay low. Start with Beauty Cream, 2 uses. Apply to appear irresistibly beautiful for the next 12 hours.",
-                            items = { "Beauty Cream" },
+                            items = {
+                                {
+                                    t = "Beauty Cream",
+                                },
+                            },
                         },
                         {
                             t = "You were a peddler of fake prophesies, but when one turned out to be true, it drew unwanted attention. Roll on the Omens table, but keep the result to yourself. Start with a concealable Knife (d6, petty).",
-                            items = { "Omens", "Knife" },
+                            items = {
+                                {
+                                    t = "Knife (d6, petty)",
+                                    p = true,
+                                },
+                            },
                         },
                         {
                             t = "Your latest stunt destroyed a priceless artifact and injured a dozen bystanders. Start with a Captain's Uniform (petty), a Ceremonial Sword (harmless, 60gp), and a Bouquet of Flowers.",
-                            items = { "Captain's Uniform", "Ceremonial Sword", "Bouquet of Flowers" },
+                            items = {
+                                {
+                                    t = "Captain's Uniform (petty)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Ceremonial Sword (harmless, 60gp)",
+                                },
+                                {
+                                    t = "Bouquet of Flowers",
+                                },
+                            },
                         },
                         {
                             t = "You were cursed by a hedgewitch for fooling some innocent village folk. Magic acts unpredictably in your hands (WIL save to avoid disaster). If you are the target of magic, the same applies to its wielder.",
@@ -1346,7 +1730,11 @@ return {
                         },
                         {
                             t = "Your \"seances\" with the dead were in actuality a ruse involving a cleverly hidden spellbook of Auditory Illusion. Inevitably, a patron discovered your secret. Start with the Spellbook and a bundle of scarves. Auditory Illusion: You create illusory sounds that seem to come from a direction of your choice. Produces random and occasionally inopportune sounds throughout the day.",
-                            items = { "Spellbook" },
+                            items = {
+                                {
+                                    t = "Spellbook",
+                                },
+                            },
                         },
                     },
                 },
@@ -1414,27 +1802,48 @@ return {
                     rows = {
                         {
                             t = "No innocent blood: No bystander will come to harm on your watch. Take a Steadymade Buckler (+1 Armor). While holding this shield, you cannot be moved so long as both feet are planted on firm ground.",
-                            items = { "No innocent blood", "Steadymade Buckler" },
+                            items = {
+                                {
+                                    t = "Steadymade Buckler (+1 Armor)",
+                                },
+                            },
                         },
                         {
                             t = "Revere the tools of death: Weapons are to be respected and maintained. Take a Wyrmbone Whetstone. Following a half-hour ritual sharpening, attacks with the weapon are enhanced until STR damage is dealt.",
-                            items = { "Revere the tools of death", "Wyrmbone Whetstone" },
+                            items = {
+                                {
+                                    t = "Wyrmbone Whetstone",
+                                },
+                            },
                         },
                         {
                             t = "To the death, always: You never back down from a fight, no matter the odds. Take a Death-Whistle, 1 charge. Its scream frightens away all who hear it (save WIL or flee). Recharge: Capture the final breath of a dying warrior.",
-                            items = { "To the death, always", "Death-Whistle" },
+                            items = {
+                                {
+                                    t = "Death-Whistle",
+                                },
+                            },
                         },
                         {
                             t = "Revere the dead: Death is a journey we all take, and it deserves respect. Take an extra 30gp. You always place two gold pieces on the eyelids of a slain foe. Somehow, you always find the coin.",
-                            items = { "Revere the dead" },
+                            items = {  },
+                            gold = 30,
                         },
                         {
                             t = "Loyalty to the work: Your word is your bond. Once you've accepted a job, you see it through to the end. Take a weathered Tally Stick. Once a vow is marked onto its face, the stick hardens (d8) until it is complete. The stick will snap in half if the vow is ever broken.",
-                            items = { "Loyalty to the work", "Tally Stick" },
+                            items = {
+                                {
+                                    t = "Tally Stick",
+                                },
+                            },
                         },
                         {
                             t = "Always pay your debts: You always repay what you owe, whether in coin or in kind. You expect nothing less from all others. Take a Blacked-Out Ledger, then roll a second time on the Bonds table.",
-                            items = { "Always pay your debts", "Blacked-Out Ledger", "Bonds" },
+                            items = {
+                                {
+                                    t = "Blacked-Out Ledger",
+                                },
+                            },
                         },
                     },
                 },
@@ -1500,27 +1909,57 @@ return {
                     rows = {
                         {
                             t = "A mock firefly, baiting water carriers with its glowing lure. Take an Alchemical Limb (d8, petty when worn) to replace the one it tore off and an Oil Can (6 uses). The limb is immune to heat and poison. Needs to be oiled daily.",
-                            items = { "Alchemical Limb", "Oil Can" },
+                            items = {
+                                {
+                                    t = "Alchemical Limb (d8, petty when worn)",
+                                    p = true,
+                                },
+                                {
+                                    t = "Oil Can (6 uses)",
+                                },
+                            },
                         },
                         {
                             t = "An ice nettle, trapping and draining sheep. You lost your commission when the fungus you introduced killed half the flock. Take a Rime Seed (1 use). It freezes any body of water, no matter the size. Don't eat it.",
-                            items = { "Rime Seed" },
+                            items = {
+                                {
+                                    t = "Rime Seed (1 use)",
+                                },
+                            },
                         },
                         {
                             t = "A silver marsh crawler that killed someone close to you. You now carry its Tooth (petty) on a chain around your neck as a warning to others of its kind. The tooth hums softly when something is stalking you.",
-                            items = { "Tooth" },
+                            items = {
+                                {
+                                    t = "Tooth (petty)",
+                                    p = true,
+                                },
+                            },
                         },
                         {
                             t = "A malicious forest spirit that poisoned a homestead. You saved a Heartseed from the roots of a dying tree. (Plant it to create a new forest.) Also, take Iron Bracers (+1 Armor, bulky).",
-                            items = { "Heartseed", "Iron Bracers" },
+                            items = {
+                                {
+                                    t = "Heartseed",
+                                },
+                                {
+                                    t = "Iron Bracers (+1 Armor, bulky)",
+                                    b = true,
+                                },
+                            },
                         },
                         {
                             t = "A hollow wolf that had been frightening travelers. You took pity on the half-starved creature and nursed it back to health. Now it is loyal to you unto death. It is also a great tunneler. 5 HP, 11 STR, 13 DEX, 8 WIL, teeth (d6).",
                             items = {  },
                         },
                         {
-                            item = "An azure warbler. The gametes attract a sizeable profit, if properly extracted. You succeeded but left its nest to the wolves. Take a Paring Knife (d6), an extra 20gp, and a pang of regret.",
-                            t = "",
+                            t = "An azure warbler. The gametes attract a sizeable profit, if properly extracted. You succeeded but left its nest to the wolves. Take a Paring Knife (d6), an extra 20gp, and a pang of regret.",
+                            items = {
+                                {
+                                    t = "Paring Knife (d6)",
+                                },
+                            },
+                            gold = 20,
                         },
                     },
                 },
@@ -1587,27 +2026,52 @@ return {
                     rows = {
                         {
                             t = "The Tinker's Two-Step. A humorous fairy tale about a gift-giving traveler. Start with a Reed Whistle. Anyone in earshot must pass a WIL save to perform an act of violence.",
-                            items = { "Reed Whistle" },
+                            items = {
+                                {
+                                    t = "Reed Whistle",
+                                },
+                            },
                         },
                         {
                             t = "The Sylph and Her Lover. A bawdy tale of lost love. Start with a Breeze Knot (3 charges). Creates a strong breeze. Recharge: Tie it to a mast during a storm.",
-                            items = { "Breeze Knot" },
+                            items = {
+                                {
+                                    t = "Breeze Knot (3 charges)",
+                                },
+                            },
                         },
                         {
                             t = "Harper's Devotion. A sad, short tale about a musician that falls in love with a star. Start with a Celestial Lute. Reveals the constellations above, no matter the weather.",
-                            items = { "Celestial Lute" },
+                            items = {
+                                {
+                                    t = "Celestial Lute",
+                                },
+                            },
                         },
                         {
                             t = "The Reed Fisher. A celebrated song about a massive carp that always seems to get away. Begin with a spool of River Twine (5 uses). Each dip into the river guarantees a catch, though it might not be pleasant.",
-                            items = { "River Twine" },
+                            items = {
+                                {
+                                    t = "River Twine (5 uses)",
+                                },
+                            },
                         },
                         {
                             t = "Song of the Silver Stream. A wordless lullaby that mimics flowing water. Take a Stone Flute that can calm almost any river.",
-                            items = { "Stone Flute" },
+                            items = {
+                                {
+                                    t = "Stone Flute",
+                                },
+                            },
                         },
                         {
                             t = "The Thrush and the Meadow. A moody tale told in alternating chorus. Start with a Feather Quill (1 use, petty). A map drawn with this quill reveals the most expedient course between any two points.",
-                            items = { "Feather Quill" },
+                            items = {
+                                {
+                                    t = "Feather Quill (1 use, petty)",
+                                    p = true,
+                                },
+                            },
                         },
                     },
                 },
@@ -1674,27 +2138,51 @@ return {
                     rows = {
                         {
                             t = "The Wild Tongue. A bundle of leather-bound scrolls. A seminal work, cataloging the hidden languages of beasts and how to understand them.",
-                            items = { "The Wild Tongue" },
+                            items = {
+                                {
+                                    t = "The Wild Tongue",
+                                },
+                            },
                         },
                         {
                             t = "The Silent Symphony. Bound in fluorescent wrap. Very rare, it chronicles the subtle signs used by those employing invisibility magic.",
-                            items = { "The Silent Symphony" },
+                            items = {
+                                {
+                                    t = "The Silent Symphony",
+                                },
+                            },
                         },
                         {
                             t = "A Treatise on the Abyss. A nondescript black book. An in-depth, largely theoretical text describing the Roots, as well as information about the location of a nearby Gate.",
-                            items = { "A Treatise on the Abyss", "Roots", "Gate" },
+                            items = {
+                                {
+                                    t = "A Treatise on the Abyss",
+                                },
+                            },
                         },
                         {
                             t = "The Star Waltz. A comet-shaped clasp bound in a fine leather cover. Detailed astronomical charts, celestial movements, and stellar festivals. Highly valued (100gp) for its usefulness to travelers.",
-                            items = { "The Star Waltz" },
+                            items = {
+                                {
+                                    t = "The Star Waltz",
+                                },
+                            },
                         },
                         {
                             t = "The Cathedral and the Canopy. Large-leaf binding over vellum. Nominally a children's storybook, the margins detail information about traveling, eating, and sleeping in the cloud forests.",
-                            items = { "The Cathedral and the Canopy" },
+                            items = {
+                                {
+                                    t = "The Cathedral and the Canopy",
+                                },
+                            },
                         },
                         {
                             t = "Garden of Glass. Bound in the cover of another book. A heretical work, it describes the materials, procedures, and optimal locations required to open a Gate.",
-                            items = { "Garden of Glass", "Gate" },
+                            items = {
+                                {
+                                    t = "Garden of Glass",
+                                },
+                            },
                         },
                     },
                 },
@@ -1829,6 +2317,154 @@ return {
         "Statues have been weeping blood for months on end, and the wombs of the village have lain barren since. A single child has been the only exception, hidden away by elders overcome with fear and dread.",
         "The local fauna is behaving oddly, displaying heightened aggression or fleeing the area entirely. Hunters talk of a shadowy figure that roams the Wood, calling to the animals.",
         "Border towns have become riotous in recent weeks after multiple claims of a red-robed figure appearing in their children's dreams, uttering the same warning: A fire is coming, and it will consume everything.",
+    },
+    bondGear = {
+        {
+            items = {
+                {
+                    t = "Single Gem (500gp, cold and brittle)",
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Strange Compass (petty)",
+                    p = true,
+                },
+            },
+            gold = 20,
+        },
+        {
+            items = {
+                {
+                    t = "Portrait",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Tiny Crystal Prism (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Silver Moss (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Journal",
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Ancient Key (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Letter (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Signet Ring (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Mischievous Spirit",
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "A Rolled-Up Map (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Letter (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {  },
+        },
+        {
+            items = {
+                {
+                    t = "Bracelet (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Stone Heart",
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Whistle (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Blood-Red Flower (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "A Miniature Lute",
+                },
+            },
+        },
+        {
+            items = {
+                {
+                    t = "Twig (petty)",
+                    p = true,
+                },
+            },
+        },
+        {
+            items = {  },
+        },
     },
     scars = {
         {

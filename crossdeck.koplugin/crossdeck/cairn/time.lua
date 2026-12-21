@@ -24,6 +24,7 @@ function T.valid(t)
     return type(t) == "table" and (t.mode == "wilds" or t.mode == "dungeon") and type(t.day) == "number"
         and type(t.watch) == "number" and t.watch >= 1 and t.watch <= 3 and type(t.season) == "number"
         and t.season >= 1 and t.season <= 4 and type(t.turn) == "number" and type(t.log) == "table"
+        and (t.weather == nil or type(t.weather) == "string")
 end
 
 local function d6(rng) return rng(6) + 1 end
@@ -40,14 +41,21 @@ function T.when(t)
 end
 
 --- Rolls the day's weather for the season; Extreme twice running is Catastrophic.
-function T.rollWeather(t, rng)
+-- Rolling again the same day (the Time tool's ROLL) compares with the day
+-- before, not with the roll it replaces. With `quiet`, nothing is written
+-- to the journal (an oracle reading on a copy of the time).
+function T.rollWeather(t, rng, quiet)
     rng = rng or defaultRng
+    if t.weatherDay ~= t.day then
+        t.prevExtreme = t.extreme or false
+        t.weatherDay = t.day
+    end
     local r = d6(rng)
     local w = D.weather[T.SEASONS[t.season]][r]
-    if w == "Extreme" and t.extreme then w = "Catastrophic" end
+    if w == "Extreme" and t.prevExtreme then w = "Catastrophic" end
     t.extreme = (w == "Extreme" or w == "Catastrophic")
     t.weather = w
-    J().add("Weather: " .. w .. ". " .. T.weatherEffect(w), "time")
+    if not quiet then J().add("Weather: " .. w .. ". " .. T.weatherEffect(w), "time") end
     return w, r
 end
 

@@ -321,7 +321,7 @@ function Screen:dungeonCard(c, x, y, w, h, d)
         if r.type == "trap" and (r.sprung or r.found) then
             table.insert(more, r.sprung and "The trap has sprung." or "The trap is found.")
         end
-        if r.type == "monster" and r.cleared then table.insert(more, "They were fought here.") end
+        if r.type == "monster" and E.cleared(run, r, i) then table.insert(more, "They were fought here.") end
     else
         lead = "Unknown until the party goes in."
     end
@@ -434,7 +434,7 @@ function Screen:drawDungeon(c, d)
             { "REST", function() self:act(Dg.rest) end },
             { "LIGHT", not d.lit and function() self:act(Dg.light) end or nil },
         }
-        if room.type == "monster" and not room.cleared and Dg.monsterGroup(room) then
+        if room.type == "monster" and not E.cleared(run, room, d.at) and Dg.monsterGroup(room) then
             table.insert(list, { "MONSTER", function()
                 self:act(function(r)
                     local m = E.roomMonster(room)

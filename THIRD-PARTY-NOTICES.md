@@ -46,6 +46,14 @@ allows Fatigue instead); every region has a way out on each of its four sides
 into the region beyond; exploring finds hidden paths, and a new place or a
 way into the next region, on the Die of Fate's 4 or more; a region holds
 up to 16 places; a group of foes saves its morale once, on its best WIL; a
+second hit on the same foe in a round deals only what its higher roll
+adds; a Bandit detachment's leader has the bestiary's stats with 2 Armor
+and a long sword; Fatigue with no slot free drops the last item carried
+(never the spellbook being cast); a conditional way takes an extra turn
+the first time, a climb needs rope and a narrow gap lets nothing bulky by;
+panic in the dark is checked on each move without light, and a light calms
+it; a Scar whose roll waits for recovery is rolled when the player says
+so; a background row's "+dN HP" is rolled once at creation; a
 sprung trap deals d6 to STR or DEX; resting in a dungeon calls for an event
 and an encounter cuts it short; the list of what can block a conditional
 dungeon way; for an encounter, who comes (a Monster room's monster, picked

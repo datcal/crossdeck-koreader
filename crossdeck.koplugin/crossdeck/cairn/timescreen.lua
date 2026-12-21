@@ -3,8 +3,10 @@ Cairn's time. In the wilds: the day and its watch (a clock of three), the
 season and the day's weather, what happened last, then MAKE CAMP (each eats
 a ration and rests, a watch passes) and NEXT WATCH, which rolls the next
 event (and the weather, at a new day). In a dungeon: the turn, when to roll
-for an event, the last one, NEXT TURN and EVENT. The switch in the header
-goes between the two. The CrossDeck menu's RESET starts time over.
+for an event, the last one, NEXT TURN (a turn where the party stands) and
+EVENT (noise or haste), both by the dungeon's rules. Which of the two is
+the party's: in a dungeon or not (the Map tool's ENTER and LEAVE). While
+an encounter waits, time waits too. The CrossDeck menu's RESET starts time over.
 An Encounter opens the encounter card (cairn/encounterscreen.lua); while
 it waits, tapping the last event shows it again.
 --]]--
@@ -20,6 +22,18 @@ function Screen:changed()
 end
 
 function Screen:t() return self.state.cairn.time end
+
+-- In a dungeon: the run says, not a switch.
+function Screen:inDungeon()
+    return require("crossdeck/cairn/dungeon").current(self.state.cairn) ~= nil
+end
+
+-- A refusal, shown for a moment.
+local function say(why)
+    if not why then return end
+    local UIManager = require("ui/uimanager")
+    UIManager:show(require("ui/widget/infomessage"):new{ text = why, timeout = 3 })
+end
 
 -- Runs fn; a new encounter opens its card.
 function Screen:withEncounter(fn)
@@ -93,8 +107,8 @@ local function dungeon(self, c, y, bottom)
     c:text(m, y, W - 2 * m - 130, 56, "Turn " .. t.turn, UI.LARGE, { align = "left" })
     UI.key(c, W - m - 120, y + 6, 120, 48, "EVENT", false, function()
         self:withEncounter(function()
-            local e = T.dungeonEvent(t, require("crossdeck/cairn/oracle").defaultRng)
-            if e.name == "Encounter" then require("crossdeck/cairn/encounter").start(self.state.cairn) end
+            local e, why = require("crossdeck/cairn/dungeon").noise(self.state.cairn)
+            if not e then say(why) end
         end)
     end)
     y = y + 68
@@ -111,34 +125,36 @@ local function dungeon(self, c, y, bottom)
 end
 
 function Screen:draw(c)
-    local t = self:t()
-    UI.header(c, "TIME", nil, { t.mode == "dungeon" and "DUNGEON" or "WILDS", function()
-        t.mode = t.mode == "dungeon" and "wilds" or "dungeon"
-        self:changed()
-    end })
+    -- Read from the run, never written here (a joined Kindle may not change time).
+    local inside = self:inDungeon()
+    UI.header(c, "TIME", inside and "In a dungeon" or "In the wilds")
     local barY = c.H - UI.BAR_H - 12
-    if t.mode == "dungeon" then
+    if inside then
         dungeon(self, c, 92, barY - 12)
     else
         wilds(self, c, 92, barY - 12)
     end
-    local camp = t.mode ~= "dungeon" and function()
+    local waiting = self.state.cairn.encounter ~= nil
+        or (inside and require("crossdeck/cairn/dungeon").exhausted(self.state.cairn))
+    local camp = not inside and not waiting and function()
         self:withEncounter(function()
             local line, why = require("crossdeck/cairn/actions").makeCamp(self.state.cairn)
             self.campNote = line and line:gsub(" Event: [^.]*%.$", "") or why
         end)
     end or nil
-    UI.bottomBar(c, camp and "MAKE CAMP" or nil, camp,
-        t.mode == "dungeon" and "NEXT TURN" or "NEXT WATCH", function()
+    UI.bottomBar(c, not inside and "MAKE CAMP" or nil, camp,
+        inside and "NEXT TURN" or "NEXT WATCH", function()
             self.campNote = nil
             self:withEncounter(function()
-                if t.mode == "dungeon" then
-                    T.nextTurn(t)
+                local ok, why
+                if inside then
+                    ok, why = require("crossdeck/cairn/dungeon").wait(self.state.cairn)
                 else
-                    require("crossdeck/cairn/actions").nextWatch(self.state.cairn)
+                    ok, why = require("crossdeck/cairn/actions").nextWatch(self.state.cairn)
                 end
+                if not ok then say(why) end
             end)
-        end, true)
+        end, not waiting)
 end
 
 return Screen

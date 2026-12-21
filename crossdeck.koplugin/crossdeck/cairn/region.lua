@@ -186,7 +186,9 @@ end
 -- its name, people and faction.
 function R.upgrade(g, rng)
     for _, pt in ipairs(g.points) do pt.seen = true end
-    if type(g.info) ~= "table" then
+    local i = g.info
+    if type(i) ~= "table" or type(i.name) ~= "string" or type(i.people) ~= "string" or type(i.faction) ~= "table"
+        or type(i.faction.t) ~= "string" or type(i.faction.b) ~= "string" then
         rng = rng or O.defaultRng
         g.info = { name = O.roll("realm_name", rng).t, people = O.roll("culture", rng).b, faction = O.roll("faction", rng) }
     end
@@ -385,13 +387,16 @@ function R.valid(g)
     if type(g) ~= "table" or type(g.points) ~= "table" or type(g.paths) ~= "table" or #g.points < 2
         or type(g.at) ~= "number" or not g.points[g.at] then return false end
     for _, p in ipairs(g.points) do
+        if type(p) ~= "table" then return false end
         if type(p.x) ~= "number" or type(p.y) ~= "number" or not R.LETTERS[p.type] or type(p.name) ~= "string" then
             return false
         end
         if p.dungeon ~= nil and not require("crossdeck/cairn/dungeon").valid(p.dungeon) then p.dungeon = nil end
+        -- A way out whose side is lost: the side nearest it.
+        if p.type == "edge" and not R.OPPOSITE[p.side] then p.side = (R.nearestSide(p)) end
     end
     for _, p in ipairs(g.paths) do
-        if not (g.points[p.a] and g.points[p.b] and R.ROUTES[p.route] and R.LENGTHS[p.len] and R.TERRAINS[p.terrain]) then
+        if type(p) ~= "table" or not (g.points[p.a] and g.points[p.b] and R.ROUTES[p.route] and R.LENGTHS[p.len] and R.TERRAINS[p.terrain]) then
             return false
         end
     end

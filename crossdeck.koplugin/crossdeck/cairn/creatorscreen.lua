@@ -69,7 +69,7 @@ local function ask(title, value, fn)
 end
 
 function Screen:init()
-    self.ch = self.ch or C.generate()
+    self.ch = self.ch or C.generate(nil, true)
     self.extra = self.extra or {}
     -- Spellbooks a background gives are counted once, in its gear.
     UI.Canvas.init(self)
@@ -300,6 +300,12 @@ function Screen:draw(c)
     end
     local gear = {}
     for _, it in ipairs(ch.items) do table.insert(gear, it.t) end
+    -- The bond's things come with DONE: shown, and counted, here already.
+    local bg = D.bondGear and D.bondGear[ch.bond]
+    for _, it in ipairs(bg and bg.items or {}) do
+        table.insert(gear, it.t .. " (bond)")
+        if not it.p then used = used + (it.b and 2 or 1) end
+    end
     local text = string.format("Carries (%d/%d slots): %s", used, C.SLOTS, table.concat(gear, ", "))
     c:para(m, y + 2, W - 2 * m, barY - 8 - y, text, UI.TILE, { regular = true, color = used > C.SLOTS and UI.BLACK or UI.GREY })
     UI.bottomBar(c, "STORY", function()
@@ -307,6 +313,8 @@ function Screen:draw(c)
         UIManager:show(TextViewer:new{ title = ch.name, text = C.story(ch) })
     end, "DONE", function()
         UIManager:close(self)
+        -- The extra HP, gold and the bond's things, once the choices are made.
+        C.finish(ch)
         if self.done then self.done(ch) end
     end, true)
 end

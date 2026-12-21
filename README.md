@@ -68,13 +68,21 @@ deletes them.
   a screen with each step of Character Creation (background, name, STR,
   DEX and WIL with a swap, HP, the background's two tables, traits, bond,
   omen, spellbooks), each rolled to start with and changed by a tap. The
+  background's tables give their gear with its dice, Armor and bulk, and
+  any extra HP or gold; the bond gives its keepsake (and gold); only the
+  party's youngest holds the omen. The
   sheet keeps it: tap STR, DEX or WIL to save (d20, equal or under), HP to
   rest; - and + change them, the "of" line their maximum (and whether the
   character is deprived). The ten inventory slots hold items (bulky ones
   take two) and Fatigue; tap one to change it or use one of its uses
-  ("Rations (3 uses)": the last use drops it). Tap a spellbook to read or
+  ("Rations (3 uses)": the last use drops it). Petty items take no slot:
+  the line under the slots lists them, tap it to use, cast or drop one.
+  Fatigue with no free slot drops the last item carried, and ten full
+  slots take HP to 0. Tap a spellbook to read or
   cast it (a Fatigue; a WIL save in danger); an empty slot takes a random
-  spellbook. Up to four characters; the header's switch goes from one to
+  spellbook. The sheet says when a character is deprived (and why: no
+  sleep, hunger), panicked or dying; the HP maximum's dialog calms panic
+  (a WIL save), tends the dying and rolls a Scar's recovery. Up to four characters; the header's switch goes from one to
   the next.
 - **Oracle**: the Die of Fate (4+ favours the PCs) and Reactions, then every
   table of the Warden's Guide by category: events, weather, NPCs, monsters
@@ -87,8 +95,13 @@ deletes them.
   the first round. Tap a PC to attack (the weapon's die from its item, or
   enhanced d12, impaired d4), tap a foe to have it attack: damage less
   Armor comes off HP, then STR with a STR save against Critical Damage; a
-  PC taken to exactly 0 HP gets the Scar for it; foes check morale on WIL at
-  their first casualty and when half are down.
+  PC taken to exactly 0 HP gets the Scar for it, its rolls made (or kept
+  until they recover); foes check morale on WIL at
+  their first casualty and when half are down, a lone foe once at 0 HP.
+  When several PCs hit one foe in a round only the highest roll counts.
+  Detachments are hit impaired and strike enhanced, at everyone; four or
+  more Bandits fight as one, with their leader. A new encounter after a
+  fight is over starts a new fight; the dying stay dying until tended.
 - **Encounters**: in Cairn an encounter is not automatically a fight.
   Whenever one happens (an Encounter from the wilderness event of a watch:
   Time's NEXT WATCH, or Region's TRAVEL, EXPLORE, SUPPLY and CAMP; an
@@ -106,8 +119,13 @@ deletes them.
   starts). Until you choose, ENCOUNTER on the Region screen (or tapping
   Time's last event) shows the card again.
 - **Time**: in the wilds, days of three watches with the season's weather
-  and an event each watch, and MAKE CAMP (each eats a ration and rests); in
-  a dungeon, turns and dungeon events.
+  (from the first day) and an event each watch, two for a night spent on
+  anything but MAKE CAMP (each eats a ration and rests). A day without
+  camp is a Fatigue each and deprived of sleep (the terrain a step harder
+  for travel); deprived for more than a day, a Fatigue each day. In a
+  dungeon (Time follows the party in and out), turns: NEXT TURN is a turn
+  where the party stands, EVENT a roll for noise, both by the dungeon's
+  rules. While an encounter waits, time waits.
 - **Region**: a pointcrawl drawn the way Cairn's Setting Seeds do (a Heart
   and 3-8 points of interest; roads, trails and wilderness paths through
   Cairn's terrain, some hidden or conditional, each so many watches), with
@@ -115,7 +133,8 @@ deletes them.
   path shows from the start; what a point is shows once you have been
   there. Each point takes a note. The Wilderness Actions take a watch each
   and move the Time tool on: TRAVEL (the weather and getting lost can make
-  it longer; catastrophic weather stops it), EXPLORE, SUPPLY (forage for
+  it longer, and a new day on the road brings its own weather; catastrophic
+  weather stops it), EXPLORE, SUPPLY (forage for
   rations) and CAMP. Every region has a **way out (») on each of its four
   sides** from the start: go to the place next to one and TRAVEL there, and
   the party crosses into the next region that way (drawn the first time,
@@ -130,6 +149,10 @@ deletes them.
   Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
   room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
   for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
+  a lantern (a use of an Oil Can) or a candle helmet; moving in the dark,
+  each saves on WIL or panics (0 HP, impaired, no first round) until a
+  light is lit. A conditional way takes a turn to get through the first
+  time; a climb needs rope, a narrow gap lets nothing bulky by;
   meet a Monster room's MONSTER on the encounter card, and LEAVE. Every
   dungeon's way out is its entrance, room 1, marked EXIT on the map; LEAVE
   works from any room: the party walks back the way it came, a turn for

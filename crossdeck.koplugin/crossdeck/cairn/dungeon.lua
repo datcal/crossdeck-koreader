@@ -14,8 +14,13 @@ It is played by the Player's Guide's Dungeon Exploration, a turn at a time:
   a second turn spent in the same room calls for a Dungeon Events roll.
 - Resting takes a turn, needs light and safety, and restores all HP; it
   calls for a roll, and an Encounter cuts it short. It removes no Fatigue.
-- Light: a torch can be lit 3 times; a Loss event puts the light out.
-  Without light the party risks panic.
+- Light: a torch can be lit 3 times, a lantern burns a use of an Oil Can
+  (6 uses), a Candle Helmet one of its 6; a Loss event puts the light out.
+  Moving in the dark, each must pass a WIL save or panic (0 HP, no act in
+  the first round of a fight, attacks impaired) until a light is lit or a
+  WIL save, taken as an action, calms them.
+- Time passing in place (the Time tool's NEXT TURN) counts as a turn in
+  the room; its EVENT is a roll for noise or haste.
 - The party can leave the way it came in: every dungeon's way out is its
   entrance, room 1, and from deeper in it walks back there, a turn a room.
 
@@ -96,11 +101,21 @@ function Dg.valid(d)
     if type(d) ~= "table" or type(d.rooms) ~= "table" or type(d.paths) ~= "table" or #d.rooms < 2
         or type(d.at) ~= "number" or not d.rooms[d.at] then return false end
     for _, r in ipairs(d.rooms) do
-        if type(r.x) ~= "number" or type(r.y) ~= "number" or not Dg.LETTERS[r.type] then return false end
+        if type(r) ~= "table" or type(r.x) ~= "number" or type(r.y) ~= "number" or not Dg.LETTERS[r.type] then
+            return false
+        end
+        -- Text and counts broken in a save are given back, not trusted.
+        if type(r.t) ~= "string" then r.t = "" end
+        if type(r.b) ~= "string" then r.b = "" end
+        if r.turns ~= nil and type(r.turns) ~= "number" then r.turns = 0 end
     end
     for _, p in ipairs(d.paths) do
-        if not (d.rooms[p.a] and d.rooms[p.b]) then return false end
+        if type(p) ~= "table" or not (d.rooms[p.a] and d.rooms[p.b]) then return false end
+        if p.kind == "conditional" and type(p.condition) ~= "string" then p.condition = Dg.CONDITIONS[1] end
     end
+    if type(d.name) ~= "string" then d.name = "The dungeon" end
+    if d.turns ~= nil and type(d.turns) ~= "number" then d.turns = 0 end
+    if type(d.event) ~= "table" then d.event = nil end
     return true
 end
 
@@ -145,6 +160,7 @@ end
 -- encounter card (cairn/encounter.lua), a Loss puts the light out, an
 -- Exhaustion waits for the party's choice. Returns the event, or nil.
 local function turn(run, d, rng, event)
+    require("crossdeck/cairn/encounter").settle(run)
     T.nextTurn(run.time)
     d.turns = (d.turns or 0) + 1
     d.event = nil
@@ -178,15 +194,18 @@ local function arrive(run, d, i, rng)
         r.sprung = true
         local party = {}
         for _, ch in ipairs(run.party) do
-            if ch.str > 0 then table.insert(party, ch) end
+            if C.alive(ch) then table.insert(party, ch) end
         end
         if #party > 0 then
             local ch = pick(rng, party)
             local attr = rng(2) == 0 and "str" or "dex"
             local dmg = rng(6) + 1
             ch[attr] = math.max(0, ch[attr] - dmg)
+            -- STR 0 is death; DEX 0 paralyzed (Attribute Loss).
+            local zero = attr == "str" and " At 0: dead." or " At 0: paralyzed."
+            if attr == "str" and ch.str == 0 then ch.down = "dead" end
             table.insert(lines, string.format("The trap springs on %s: %d %s damage, now %d.%s", ch.name, dmg,
-                C.ATTR_NAMES[attr], ch[attr], ch[attr] == 0 and " At 0: dead." or ""))
+                C.ATTR_NAMES[attr], ch[attr], ch[attr] == 0 and zero or ""))
         else
             table.insert(lines, "The trap springs.")
         end
@@ -245,6 +264,7 @@ function Dg.leave(run)
     if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
     local route = Dg.wayOut(d)
     if not route then return nil, "No known way back to the entrance, room 1." end
+    require("crossdeck/cairn/encounter").settle(run)
     local back = ""
     if #route > 0 then
         for _, i in ipairs(route) do
@@ -269,12 +289,56 @@ function Dg.move(run, j, rng)
     local d = Dg.current(run)
     local p = d and Dg.pathBetween(d, d.at, j)
     if not p or not Dg.known(p) then return nil, "No known way there." end
+    local cond, why = Dg.through(run, p)
+    if cond == nil then return nil, why end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
+    if cond ~= "" then
+        -- Getting through costs a turn of its own the first time.
+        T.nextTurn(run.time)
+        d.turns = (d.turns or 0) + 1
+    end
     local new, line, where = arrive(run, d, j, rng)
-    if not d.lit then line = line .. " In the dark: the party risks panic." end
+    if cond ~= "" then line = cond .. " " .. line end
+    if not d.lit then line = line .. " " .. Dg.panic(run, rng) end
     J.add(where .. " " .. line, "dungeon")
     turn(run, d, rng, new)
     line = line:gsub("^%s+", "")
     return line ~= "" and line or ("Into room " .. j .. ".")
+end
+
+-- Whether a living character carries something whose name has `word`.
+local function partyHas(run, word)
+    for _, ch in ipairs(run.party) do
+        if C.alive(ch) then
+            for _, it in ipairs(ch.items) do
+                if it.t:lower():find(word, 1, true) then return ch end
+            end
+        end
+    end
+end
+
+--- What a conditional path asks of the party: "" for an open way, a line
+-- when getting through takes a turn (the first time), or nil and why not.
+-- A climb needs rope or climbing gear; a narrow gap lets nothing bulky by.
+function Dg.through(run, p)
+    if p.kind ~= "conditional" or p.open then return "" end
+    local c = p.condition or ""
+    if c:find("rope", 1, true) then
+        if not (partyHas(run, "rope") or partyHas(run, "climb") or partyHas(run, "grappl")) then
+            return nil, c .. ". No one carries rope or climbing gear."
+        end
+    elseif c:find("bulky", 1, true) then
+        for _, ch in ipairs(run.party) do
+            if C.alive(ch) then
+                for _, it in ipairs(ch.items) do
+                    if it.b then return nil, c .. ": " .. ch.name .. " must leave the " .. it.t .. " behind first." end
+                end
+            end
+        end
+    end
+    p.open = true
+    return c .. ": getting through takes a turn."
 end
 
 --- Searches the room: its hidden doors and its trap. A turn; a second turn
@@ -282,6 +346,9 @@ end
 function Dg.search(run, rng)
     rng = rng or O.defaultRng
     local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
     local r = d.rooms[d.at]
     local found = 0
     for _, p in ipairs(d.paths) do
@@ -307,6 +374,9 @@ end
 function Dg.rest(run, rng)
     rng = rng or O.defaultRng
     local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
     if not d.lit then return nil, "Resting needs light: light a torch first." end
     local e = turn(run, d, rng, true)
     local line
@@ -315,7 +385,7 @@ function Dg.rest(run, rng)
     else
         local healed = {}
         for _, ch in ipairs(run.party) do
-            if not ch.deprived and ch.hp < ch.maxhp then
+            if C.alive(ch) and not ch.deprived and ch.hp < ch.maxhp then
                 ch.hp = ch.maxhp
                 table.insert(healed, ch.name)
             end
@@ -327,21 +397,108 @@ function Dg.rest(run, rng)
     return line
 end
 
---- Lights a torch (one of its 3 lightings) from whoever carries one.
+-- Whether a character carries an item whose name starts with `name`.
+local function carries(ch, name)
+    for i, it in ipairs(ch.items) do
+        if it.t:lower():sub(1, #name) == name:lower() then return i end
+    end
+end
+
+--- Lights a light from whoever carries one: a torch (one of its 3
+-- lightings), else a lantern and a use of an Oil Can (6 uses), else a
+-- Candle Helmet (6 uses). Light calms the panicked.
 function Dg.light(run)
     local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
     if d.lit then return nil, "The light is already lit." end
+    local line
     for _, ch in ipairs(run.party) do
-        local i = C.find(ch, "Torch")
+        local i = C.alive(ch) and C.find(ch, "Torch")
         if i then
             local left = C.useOne(ch, i)
-            d.lit = true
-            local line = ch.name .. " lights a torch (" .. left .. " lighting" .. (left == 1 and "" or "s") .. " left)."
-            J.add(line, "dungeon")
-            return line
+            line = ch.name .. " lights a torch (" .. left .. " lighting" .. (left == 1 and "" or "s") .. " left)."
+            break
         end
     end
-    return nil, "No one has a torch to light."
+    if not line then
+        for _, ch in ipairs(run.party) do
+            local oil = C.alive(ch) and carries(ch, "Lantern") and C.find(ch, "Oil Can")
+            if oil then
+                local left = C.useOne(ch, oil)
+                line = ch.name .. " lights a lantern (oil: " .. left .. " use" .. (left == 1 and "" or "s") .. " left)."
+                break
+            end
+        end
+    end
+    if not line then
+        for _, ch in ipairs(run.party) do
+            local i = C.alive(ch) and C.find(ch, "Candle")
+            if i then
+                local left = C.useOne(ch, i)
+                line = ch.name .. " lights a candle (" .. left .. " use" .. (left == 1 and "" or "s") .. " left)."
+                break
+            end
+        end
+    end
+    if not line then return nil, "No one has a torch, a lantern with oil, or a candle to light." end
+    d.lit = true
+    local calm = {}
+    for _, ch in ipairs(run.party) do
+        if ch.panicked then ch.panicked = nil table.insert(calm, ch.name) end
+    end
+    if #calm > 0 then line = line .. " " .. table.concat(calm, ", ") .. " calm" .. (#calm == 1 and "s" or "") .. " down." end
+    J.add(line, "dungeon")
+    return line
+end
+
+--- Enveloped by darkness: each living character not yet panicked makes a
+-- WIL save or panics (0 HP until rested). Returns a line.
+function Dg.panic(run, rng)
+    local parts = {}
+    for _, ch in ipairs(run.party) do
+        if C.alive(ch) and not ch.panicked and not ch.down then
+            if not C.save(ch, "wil", rng) then
+                ch.panicked = true
+                ch.hp = 0
+                table.insert(parts, ch.name .. " panics (0 HP)")
+            end
+        end
+    end
+    return "In the dark: WIL saves against panic" .. (#parts > 0 and (", " .. table.concat(parts, ", ")) or ", all hold") .. "."
+end
+
+--- A turn passes where the party stands (the Time tool's NEXT TURN): a
+-- second turn in a room calls for an event. Not while an encounter or an
+-- Exhaustion waits. Returns the event, or nil and why not.
+function Dg.wait(run, rng)
+    local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
+    local r = d.rooms[d.at]
+    r.turns = (r.turns or 0) + 1
+    return turn(run, d, rng or O.defaultRng, r.turns > 1) or true
+end
+
+--- A Dungeon Events roll called for by noise or haste (the Time tool's
+-- EVENT), in the same turn. Returns the event, or nil and why not.
+function Dg.noise(run, rng)
+    local d = Dg.current(run)
+    if not d then return nil, "Not in a dungeon." end
+    if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
+    if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
+    local rng2 = rng or O.defaultRng
+    local e = T.dungeonEvent(run.time, rng2)
+    d.event = { name = e.name, t = e.t, turn = run.time.turn, room = d.at }
+    if e.name == "Encounter" then
+        require("crossdeck/cairn/encounter").start(run, rng2)
+    elseif e.name == "Loss" then
+        d.event.unlit = d.lit or nil
+        if d.lit then d.lit = false J.add("The light goes out.", "event") end
+    elseif e.name == "Exhaustion" then
+        d.event.pending = true
+    end
+    return d.event
 end
 
 -- ---- Exhaustion: the party must rest, add a Fatigue, or eat a ration ----------------
@@ -376,18 +533,15 @@ function Dg.exhaustRest(run, rng)
     return "The party rests a turn: another dungeon event."
 end
 
---- Exhaustion, each adds a Fatigue (one with no free slot cannot).
+--- Exhaustion, each adds a Fatigue (one with no free slot drops an item for it).
 function Dg.exhaustFatigue(run)
     local d, e = exhaustion(run)
     if not d then return nil, "Nothing to tire from." end
     e.pending = nil
     local parts = {}
     for _, ch in ipairs(run.party) do
-        if C.addFatigue(ch, 1) then
-            table.insert(parts, ch.name .. " takes a Fatigue")
-        else
-            table.insert(parts, ch.name .. " has no slot free for it")
-        end
+        local l = C.tire(ch)
+        if l then table.insert(parts, l) end
     end
     local line = "Exhausted: " .. (#parts > 0 and table.concat(parts, ", ") or "no one") .. "."
     e.done = line

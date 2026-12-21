@@ -192,8 +192,8 @@ function Screen:pcMenu(i)
         UIManager:show(dialog)
         dialog:onShowKeyboard()
     end })
-    if ch.down then
-        table.insert(items, { "Tended: back on their feet", function() ch.down = nil self:changed() end })
+    if ch.down == "crit" then
+        table.insert(items, { "Tended: stabilized", function() ch.down = nil self:changed() end })
     end
     choose(ch.name .. (Cb.canAct(cb, i, ch) and "" or " (cannot act)"), items, 3)
 end
@@ -223,7 +223,18 @@ function Screen:draw(c)
     end } or nil)
     local barY = c.H - UI.BAR_H - 12
     local y = 88
-    local rh, gap = 44, 6
+    local gap = 6
+    -- Rows shrink to fit four PCs and eight foes, and foes go two to a row
+    -- when even that is not enough; a few lines of the fight stay in view.
+    local room = barY - 10 - y - 2 * 28 - 14 - 3 * 22
+    local nf = math.max(1, #cb.foes)
+    local function need(h, cols) return (math.max(1, #party) + math.ceil(nf / cols)) * (h + gap) end
+    local cols, rh = 1, 44
+    while rh > 30 and need(rh, cols) > room do rh = rh - 2 end
+    if need(rh, cols) > room and nf > 1 then
+        cols, rh = 2, 44
+        while rh > 30 and need(rh, cols) > room do rh = rh - 2 end
+    end
     UI.label(c, y, cb.round > 0 and ("PARTY, ROUND " .. cb.round .. (cb.round == 1 and ": DEX SAVES" or ""))
         or "PARTY")
     y = y + 28
@@ -242,10 +253,13 @@ function Screen:draw(c)
     y = y + 8
     UI.label(c, y, #cb.foes > 0 and ("FOES, " .. Cb.standing(cb) .. " STANDING") or "FOES")
     y = y + 28
+    local fw = (W - 2 * m - (cols - 1) * gap) / cols
     for fi, f in ipairs(cb.foes) do
-        row(c, m, y, W - 2 * m, rh, f.name, Cb.foeLine(f), f.state ~= "fighting")
-        c:hot(m, y, W - 2 * m, rh, function() self:foeMenu(fi) end)
-        y = y + rh + gap
+        local col = (fi - 1) % cols
+        local fx = m + col * (fw + gap)
+        row(c, fx, y, fw, rh, f.name, Cb.foeLine(f, cols > 1), f.state ~= "fighting")
+        c:hot(fx, y, fw, rh, function() self:foeMenu(fi) end)
+        if col == cols - 1 or fi == #cb.foes then y = y + rh + gap end
     end
     if #cb.foes == 0 then
         c:text(m, y, W - 2 * m, rh, "ADD FOE brings one from the bestiary", UI.BUTTON, { regular = true })

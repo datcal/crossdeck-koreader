@@ -28,8 +28,9 @@ end
 
 local function item(t, bulky, petty) return { t = t, b = bulky or nil, p = petty or nil } end
 
---- A new character, rolled.
-function C.generate(rng)
+--- A new character, rolled. With `raw`, what its background's tables and
+-- bond add on top (extra HP, gold, the bond's things) is left for C.finish.
+function C.generate(rng, raw)
     rng = rng or C.defaultRng
     local bi = rng(#D.backgrounds) + 1
     local b = D.backgrounds[bi]
@@ -55,7 +56,46 @@ function C.generate(rng)
     for i, t in ipairs(D.traits) do ch.traits[i] = rng(#t.rows) + 1 end
     for i, t in ipairs(b.tables) do ch.picks[i] = rng(#t.rows) + 1 end
     ch.items = C.gear(bi, ch.picks)
+    if not raw then C.finish(ch, rng) end
     return ch
+end
+
+--- What the background's tables and the bond give besides their gear, once:
+-- the extra HP ("+d4 HP"), gold ("an extra 20gp", "Take 20Gp") and the bond's
+-- things (a petty keepsake, a gem, a spirit taking a slot).
+function C.finish(ch, rng)
+    if ch.finished then return ch end
+    ch.finished = true
+    C.addHpBonus(ch, rng)
+    local b = D.backgrounds[ch.bg]
+    for i, t in ipairs(b and b.tables or {}) do
+        local row = t.rows[ch.picks[i] or 1]
+        if row and row.gold then ch.gold = ch.gold + row.gold end
+    end
+    local bg = D.bondGear and D.bondGear[ch.bond]
+    if bg then
+        if bg.gold then ch.gold = ch.gold + bg.gold end
+        for _, it in ipairs(bg.items or {}) do table.insert(ch.items, item(it.t, it.b, it.p)) end
+    end
+    return ch
+end
+
+--- The extra HP a background's table gives ("Start with +d4 HP"): its die, or nil.
+function C.hpBonus(bi, picks)
+    local b = D.backgrounds[bi]
+    for i, t in ipairs(b and b.tables or {}) do
+        local row = t.rows[picks[i] or 1]
+        if row and row.hp then return row.hp end
+    end
+end
+
+--- Rolls that bonus onto HP and its maximum (once: ch.hpBonus keeps it).
+function C.addHpBonus(ch, rng)
+    local die = C.hpBonus(ch.bg, ch.picks)
+    if not die or ch.hpBonus then return end
+    ch.hpBonus = dice(rng or C.defaultRng, 1, die)
+    ch.maxhp = ch.maxhp + ch.hpBonus
+    ch.hp = ch.hp + ch.hpBonus
 end
 
 -- "Take the Read Mind Spellbook" / "a Spellbook of Control Plants" /
@@ -78,11 +118,15 @@ function C.gear(bi, picks)
             local petty = row.t:lower():find("petty", 1, true) ~= nil
             table.insert(items, item(row.item, false, petty))
         elseif row then
-            for _, name in ipairs(row.items or {}) do
+            for _, g in ipairs(row.items or {}) do
+                -- { t, b, p } from the generator (older data: the bare name).
+                local name = type(g) == "table" and g.t or g
                 if name == "Spellbook" or name == "Scroll" then
                     local sp = spellIn(row.t, name)
                     if sp then sp = sp:gsub("^The ", ""):gsub("%s+$", "") end
                     table.insert(items, item(sp and (name .. ": " .. sp) or name, false, name == "Scroll"))
+                elseif type(g) == "table" then
+                    table.insert(items, item(g.t, g.b, g.p))
                 else
                     table.insert(items, item(name))
                 end
@@ -147,10 +191,15 @@ function C.cast(ch, i, danger, rng)
     if kind == "scroll" then
         table.remove(ch.items, i)
         line = ch.name .. " reads " .. spell .. " from a scroll, and the scroll crumbles."
-    elseif C.addFatigue(ch, 1) then
-        line = ch.name .. " casts " .. spell .. " and adds a Fatigue."
     else
-        line = ch.name .. " casts " .. spell .. ", but has no room for the Fatigue: drop an item for it."
+        local ok, dropped = C.addFatigue(ch, 1, i)
+        if ok and dropped then
+            line = ch.name .. " casts " .. spell .. " and adds a Fatigue, dropping " .. dropped .. " to make room."
+        elseif ok then
+            line = ch.name .. " casts " .. spell .. " and adds a Fatigue."
+        else
+            line = ch.name .. " casts " .. spell .. ", but has nothing left to drop for the Fatigue."
+        end
     end
     if danger then
         local ok, r = C.save(ch, "wil", rng)
@@ -249,14 +298,142 @@ end
 
 --- A short rest: HP back to the maximum, unless deprived.
 function C.rest(ch)
-    if not ch.deprived then ch.hp = ch.maxhp end
+    if not ch.deprived and C.alive(ch) then ch.hp = ch.maxhp end
 end
 
-function C.addFatigue(ch, n)
+--- Whether a character is alive (STR above 0, not killed).
+function C.alive(ch)
+    return type(ch) == "table" and (ch.str or 0) > 0 and ch.down ~= "dead"
+end
+
+--- Adds (or with n < 0 recovers) Fatigue. With no free slot, an item is
+-- dropped to make room (Deprivation & Fatigue), the last one carried; a
+-- full inventory of ten slots takes HP to 0. Returns whether Fatigue was
+-- added and the name of what was dropped, if anything. Item `keep` (the
+-- spellbook being cast) is not the one dropped.
+function C.addFatigue(ch, n, keep)
+    if n <= 0 then
+        ch.fatigue = math.max(0, ch.fatigue + n)
+        return true
+    end
+    local dropped, added = {}, 0
+    for _ = 1, n do
+        local _, used = C.slots(ch)
+        if used >= C.SLOTS then
+            local gone
+            for i = #ch.items, 1, -1 do
+                if not ch.items[i].p and i ~= keep then
+                    gone = table.remove(ch.items, i)
+                    if keep and i < keep then keep = keep - 1 end
+                    break
+                end
+            end
+            if not gone then break end
+            table.insert(dropped, gone.t)
+        end
+        ch.fatigue = ch.fatigue + 1
+        added = added + 1
+    end
     local _, used = C.slots(ch)
-    if n > 0 and used >= C.SLOTS then return false end
-    ch.fatigue = math.max(0, ch.fatigue + n)
-    return true
+    if used >= C.SLOTS then ch.hp = 0 end
+    return added > 0, #dropped > 0 and table.concat(dropped, ", ") or nil
+end
+
+-- ---- Scars (Core Rules): what each does, the dice rolled here ------------------------
+
+local function nd6(rng, n) local t = 0 for _ = 1, n do t = t + rng(6) + 1 end return t end
+
+-- "If the total is higher than your max X, take the new result."
+local function higher(ch, what, r, cap)
+    local key = what == "hp" and "maxhp" or ("max" .. what)
+    if r > ch[key] then
+        r = math.min(cap, r)
+        local was = ch[key]
+        ch[key] = r
+        if what ~= "hp" then ch[what] = ch[what] + (r - was) end
+        return string.format("%d: max %s %d", r, what == "hp" and "HP" or C.ATTR_NAMES[what], r)
+    end
+    return string.format("%d: no higher than %d", r, ch[key])
+end
+
+-- Scars whose roll waits for recovery: { die count, what, add? }.
+C.SCAR_LATER = { [3] = { 1, "hp", true }, [4] = { 2, "hp" }, [5] = { 2, "hp" }, [7] = { 3, "dex" } }
+local SPOTS = { [1] = { "Neck", "Hands", "Eye", "Chest", "Legs", "Ear" },
+                [4] = { "Leg", "Leg", "Arm", "Arm", "Rib", "Skull" } }
+
+--- Scar n (the HP lost when taken to exactly 0): its rolls, now or kept for
+-- when the character recovers (ch.scars). Returns a line.
+function C.scar(ch, n, rng)
+    rng = rng or C.defaultRng
+    n = math.max(1, math.min(#D.scars, n))
+    ch.scars = type(ch.scars) == "table" and ch.scars or {}
+    local parts = {}
+    if SPOTS[n] then table.insert(parts, SPOTS[n][rng(6) + 1]) end
+    if n == 1 or n == 2 then
+        table.insert(parts, "1d6 " .. higher(ch, "hp", nd6(rng, 1), 20))
+    elseif n == 3 then
+        ch.deprived, ch.deprivedWhy = true, "walloped"
+        table.insert(parts, "deprived until rested")
+    elseif n == 6 then
+        local attr = ({ "str", "str", "dex", "dex", "wil", "wil" })[rng(6) + 1]
+        local r = nd6(rng, 3)
+        if r > ch[attr] then
+            ch[attr] = math.min(18, r)
+            ch["max" .. attr] = math.max(ch["max" .. attr], ch[attr])
+            table.insert(parts, C.ATTR_NAMES[attr] .. " 3d6 " .. r .. ": now " .. ch[attr])
+        else
+            table.insert(parts, C.ATTR_NAMES[attr] .. " 3d6 " .. r .. ": no higher")
+        end
+    elseif n == 8 or n == 10 then
+        local r = rng(20) + 1
+        if r == 1 or (r ~= 20 and r <= ch.wil) then
+            local up = rng(n == 8 and 4 or 6) + 1
+            ch.maxwil = math.min(18, ch.maxwil + up)
+            ch.wil = math.min(ch.maxwil, ch.wil + up)
+            table.insert(parts, "WIL save " .. r .. ": max WIL +" .. up)
+        else
+            table.insert(parts, "WIL save " .. r .. ": failed")
+        end
+    elseif n == 9 then
+        table.insert(parts, "3d6 " .. higher(ch, "wil", nd6(rng, 3), 18))
+    end
+    if C.SCAR_LATER[n] then
+        table.insert(ch.scars, { n = n })
+        table.insert(parts, "its roll waits until recovered (tap HP's maximum)")
+    end
+    return table.concat(parts, "; ")
+end
+
+--- The waiting scar k is over: its roll, now. Returns a line.
+function C.recoverScar(ch, k, rng)
+    rng = rng or C.defaultRng
+    local sc = type(ch.scars) == "table" and ch.scars[k]
+    local later = sc and C.SCAR_LATER[sc.n]
+    if not later then return nil end
+    table.remove(ch.scars, k)
+    local r = nd6(rng, later[1])
+    local line
+    if later[3] then
+        ch.maxhp = math.min(20, ch.maxhp + r)
+        line = later[1] .. "d6 " .. r .. ": max HP " .. ch.maxhp
+        if ch.deprivedWhy == "walloped" then ch.deprived, ch.deprivedWhy = false, nil end
+    else
+        line = later[1] .. "d6 " .. higher(ch, later[2], r, later[2] == "hp" and 20 or 18)
+    end
+    line = ch.name .. " recovers from " .. D.scars[sc.n].name .. ": " .. line
+    require("crossdeck/cairn/journal").add(line, "character")
+    return line
+end
+
+--- One Fatigue for a living character, as a short line for the journal.
+function C.tire(ch)
+    if not C.alive(ch) then return nil end
+    local ok, dropped = C.addFatigue(ch, 1)
+    if not ok then return ch.name .. " has nothing left to drop for it" end
+    local s = ch.name .. " takes a Fatigue"
+    if dropped then s = s .. " (no slot free: drops " .. dropped .. ")" end
+    if ch.hp == 0 and select(2, C.slots(ch)) >= C.SLOTS then s = s .. ", ten slots full: 0 HP" end
+    return s
 end
 
 --- How many uses an item has left ("Rations (3 uses)"), or nil.
@@ -299,10 +476,14 @@ end
 function C.makeCamp(party)
     local lines = {}
     for _, ch in ipairs(party) do
-        local i = C.find(ch, "Ration")
-        if i then
+        local i = C.alive(ch) and C.find(ch, "Ration")
+        if not C.alive(ch) then
+            -- The dead neither eat nor rest.
+        elseif i then
             C.useOne(ch, i)
             ch.deprived = false
+            ch.deprivedDay, ch.deprivedWhy = nil, nil
+            ch.panicked = nil
             ch.fatigue = 0
             ch.hp = ch.maxhp
             table.insert(lines, ch.name .. " eats and rests")
@@ -327,7 +508,7 @@ function C.supply(party, rng)
     for _ = 1, n do
         local best
         for _, ch in ipairs(party) do
-            if C.free(ch) > 0 and (not best or C.free(ch) > C.free(best)) then best = ch end
+            if C.alive(ch) and C.free(ch) > 0 and (not best or C.free(ch) > C.free(best)) then best = ch end
         end
         if not best then break end
         table.insert(best.items, { t = "Rations (3 uses)" })
@@ -345,7 +526,7 @@ function C.traitsLine(ch)
     return table.concat(parts, ". ") .. "."
 end
 
-function C.story(ch)
+function C.story(ch, party)
     local b = C.background(ch)
     local lines = {
         ch.name .. ", " .. b.name .. ", age " .. ch.age,
@@ -367,7 +548,13 @@ function C.story(ch)
     table.insert(lines, D.bonds[ch.bond] or "")
     table.insert(lines, "")
     table.insert(lines, "OMEN")
-    table.insert(lines, D.omens[ch.omen] or "")
+    -- Character Creation: only the youngest character rolls the Omen.
+    local younger
+    for _, o in ipairs(party or {}) do
+        if o ~= ch and type(o.age) == "number" and o.age < ch.age then younger = o end
+    end
+    table.insert(lines, younger and (younger.name .. ", the youngest, holds the party's omen.")
+        or (D.omens[ch.omen] or ""))
     local petty = C.petty(ch)
     if #petty > 0 then
         table.insert(lines, "")
@@ -375,6 +562,44 @@ function C.story(ch)
         table.insert(lines, table.concat(petty, ", "))
     end
     return table.concat(lines, "\n")
+end
+
+-- What a broken or missing field of a saved character becomes.
+local DEFAULTS = { bg = 1, age = 20, gold = 0, bond = 1, omen = 1, fatigue = 0, hp = 1, maxhp = 1,
+                   str = 10, dex = 10, wil = 10, maxstr = 10, maxdex = 10, maxwil = 10 }
+
+--- A saved character with a broken field is mended, not thrown away: a
+-- default for a bad number, the bad items dropped. False only when it is
+-- not a character at all.
+function C.repair(ch)
+    if type(ch) ~= "table" then return false end
+    if type(ch.name) ~= "string" or ch.name == "" then ch.name = "Nameless" end
+    for _, k in ipairs({ "items", "traits", "picks" }) do
+        if type(ch[k]) ~= "table" then ch[k] = {} end
+    end
+    for k, v in pairs(DEFAULTS) do
+        if type(ch[k]) ~= "number" or ch[k] ~= ch[k] then ch[k] = ch["max" .. k] or v end
+        if type(ch[k]) ~= "number" then ch[k] = v end
+    end
+    if not D.backgrounds[ch.bg] then ch.bg = 1 end
+    local items = {}
+    for _, it in ipairs(ch.items) do
+        if type(it) == "table" and type(it.t) == "string" then table.insert(items, it)
+        elseif type(it) == "string" then table.insert(items, { t = it }) end
+    end
+    ch.items = items
+    if ch.down ~= nil and ch.down ~= "crit" and ch.down ~= "dead" then ch.down = nil end
+    if ch.panicked ~= nil then ch.panicked = ch.panicked == true or nil end
+    if ch.scars ~= nil then
+        local ok = {}
+        for _, sc in ipairs(type(ch.scars) == "table" and ch.scars or {}) do
+            if type(sc) == "table" and C.SCAR_LATER[sc.n] then table.insert(ok, sc) end
+        end
+        ch.scars = ok
+    end
+    if ch.deprivedDay ~= nil and type(ch.deprivedDay) ~= "number" then ch.deprivedDay = nil end
+    if ch.deprivedWhy ~= nil and type(ch.deprivedWhy) ~= "string" then ch.deprivedWhy = nil end
+    return C.valid(ch)
 end
 
 function C.valid(ch)

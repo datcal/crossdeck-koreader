@@ -121,8 +121,13 @@ O.CATEGORIES = {
     } },
     { key = "WEATHER", tables = {
         { "weather", "Today's weather (the season's)", function(rng, time)
-            local t = time or T.new()
-            local w, n = T.rollWeather(t, rng)
+            -- A reading, on a copy: the run's weather stays as it is.
+            local t = T.new()
+            if time then
+                t.season, t.day, t.extreme = time.season, time.day, time.extreme
+                t.weatherDay, t.prevExtreme = time.weatherDay, time.prevExtreme
+            end
+            local w, n = T.rollWeather(t, rng, true)
             local effect, examples = T.weatherEffect(w)
             return { t = w, b = effect .. (examples ~= "" and (" (" .. examples .. ")") or ""),
                      m = T.SEASON_NAMES[t.season] .. " weather, d6: " .. n }

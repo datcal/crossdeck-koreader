@@ -14,6 +14,10 @@ characters, as they are) against foes from the bestiary or made up.
 - Morale: foes save on WIL when they take their first casualty and again
   when half of them are down; a group saves once, on its best WIL (its
   leader's). A lone foe saves when it reaches 0 HP. A failed save: they flee.
+- Several PCs attacking one foe in a round: all the dice are rolled and the
+  single highest is kept (here: a later, higher roll deals only what it adds).
+- Detachments: attacks on them by individuals are impaired; their attacks
+  are enhanced and blast.
 
 Cairn second edition by Yochai Gal, CC BY-SA 4.0.
 --]]--
@@ -28,15 +32,29 @@ Cb.LOG = 40
 Cb.MAX_FOES = 8
 
 function Cb.new()
-    return { round = 0, foes = {}, log = {}, acts = {}, start = 0, first = false, half = false }
+    return { round = 0, foes = {}, log = {}, acts = {}, start = 0, first = false, half = false, hits = {} }
 end
 
 function Cb.valid(cb)
     if type(cb) ~= "table" or type(cb.round) ~= "number" or type(cb.foes) ~= "table" or type(cb.log) ~= "table"
         or type(cb.acts) ~= "table" then return false end
+    -- Fields added later, or broken in a save: given back rather than lost.
+    if type(cb.start) ~= "number" then cb.start = #cb.foes end
+    if type(cb.hits) ~= "table" then cb.hits = {} end
+    if cb.clears ~= nil and type(cb.clears) ~= "table" then cb.clears = nil end
+    cb.first, cb.half = cb.first == true, cb.half == true
     for _, f in ipairs(cb.foes) do
         if type(f) ~= "table" or type(f.name) ~= "string" or type(f.hp) ~= "number" or type(f.str) ~= "number"
             or type(f.attacks) ~= "table" then return false end
+        if type(f.maxhp) ~= "number" then f.maxhp = f.hp end
+        if type(f.armor) ~= "number" then f.armor = 0 end
+        if type(f.wil) ~= "number" then f.wil = 10 end
+        if type(f.state) ~= "string" then f.state = "fighting" end
+        for i = #f.attacks, 1, -1 do
+            local a = f.attacks[i]
+            if type(a) ~= "table" or type(a.dice) ~= "table" or #a.dice == 0 then table.remove(f.attacks, i) end
+        end
+        if #f.attacks == 0 then f.attacks = { { name = "unarmed", dice = { 4 } } } end
     end
     return true
 end
@@ -123,16 +141,18 @@ function Cb.rollDamage(dice, mode, rng)
 end
 
 -- Damage to anyone with hp, str, maxstr: returns a line on what it did and
--- whether it took the target down ("crit" or "dead").
-local function harm(t, dmg, armor, pc, rng)
-    local dealt = math.max(0, dmg - armor)
+-- whether it took the target down ("crit" or "dead"). `already` is damage
+-- this target took this round from an attack that counts as the same one.
+local function harm(t, dmg, armor, pc, rng, already)
+    local dealt = math.max(0, dmg - armor - (already or 0))
     local parts = { string.format("%d damage%s", dealt, armor > 0 and (" after " .. armor .. " Armor") or "") }
     local down
     if dealt <= t.hp then
         t.hp = t.hp - dealt
         if pc and t.hp == 0 and dealt > 0 then
             local scar = D.scars[math.min(dealt, #D.scars)]
-            table.insert(parts, "0 HP exactly: Scar " .. math.min(dealt, #D.scars) .. ", " .. scar.name .. ": " .. scar.t)
+            table.insert(parts, "0 HP exactly: Scar " .. math.min(dealt, #D.scars) .. ", " .. scar.name .. ": " .. scar.t
+                .. " (" .. C.scar(t, dealt, rng) .. ")")
         end
     else
         local over = dealt - t.hp
@@ -185,19 +205,44 @@ local function morale(cb, rng, lone)
     end
 end
 
+-- One step better or worse: enhanced and impaired cancel out.
+local function shift(mode, by)
+    if by == "impaired" then return mode == "enhanced" and nil or "impaired" end
+    if by == "enhanced" then return mode == "impaired" and nil or "enhanced" end
+    return mode
+end
+
 --- A PC attacks foe fi with weapon w ({ dice }) in mode (nil, "enhanced",
--- "impaired"). Returns the log line.
+-- "impaired"). Attacks on a detachment are impaired. When another PC hit
+-- the same foe this round, only the single highest roll counts: this one
+-- deals what it adds over the earlier one, if anything. Returns the log line.
 function Cb.pcAttack(cb, ch, w, mode, fi, rng)
     rng = rng or C.defaultRng
     local f = cb.foes[fi]
+    if f.detachment and not w.blast then mode = shift(mode, "impaired") end
+    -- A panicked character's attacks are impaired (Panic).
+    if ch.panicked then mode = shift(mode, "impaired") end
+    cb.hits = cb.hits or {}
+    local prev = cb.hits[f.name]
+    if prev and prev.round ~= cb.round then prev = nil end
     local dmg, how = Cb.rollDamage(w.dice, mode, rng)
-    local line, down = harm(f, dmg, f.armor, false, rng)
+    local before = prev and math.max(0, prev.dmg - f.armor) or 0
+    local line, down
+    if prev and dmg <= prev.dmg then
+        line = "lower than the " .. prev.dmg .. " already rolled on it this round: the highest is kept, no more damage"
+    else
+        line, down = harm(f, dmg, f.armor, false, rng, before)
+        if prev then line = "keeps the highest roll (" .. dmg .. " over " .. prev.dmg .. "): " .. line end
+        cb.hits[f.name] = { round = cb.round, dmg = dmg }
+    end
     local out = log(cb, string.format("%s hits %s with %s (%s%s): %s", ch.name, f.name, w.name:lower(), how,
         mode and (", " .. mode) or "", line))
     if down then
         f.state = down
         morale(cb, rng)
-    elseif f.hp == 0 and cb.start == 1 then
+    elseif f.hp == 0 and Cb.standing(cb) == 1 and not f.moraled then
+        -- A lone foe saves once, when it is brought to 0 HP.
+        f.moraled = true
         morale(cb, rng, true)
     end
     return out
@@ -209,14 +254,18 @@ function Cb.foeAttack(cb, fi, ai, party, ch, mode, rng)
     rng = rng or C.defaultRng
     local f = cb.foes[fi]
     local a = f.attacks[ai] or f.attacks[1]
-    local targets = a.blast and party or { ch }
+    -- A detachment's attacks on individuals are enhanced and blast.
+    if f.detachment then mode = shift(mode, "enhanced") end
+    local targets = (a.blast or f.detachment) and party or { ch }
     local lines = {}
     for _, t in ipairs(targets) do
+      if C.alive(t) then
         local dmg, how = Cb.rollDamage(a.dice, mode, rng)
         local line, down = harm(t, dmg, a.pierce and 0 or C.armor(t), true, rng)
         if down then t.down = down end
         table.insert(lines, log(cb, string.format("%s's %s hits %s (%s%s): %s", f.name, a.name, t.name, how,
             mode and (", " .. mode) or "", line)))
+      end
     end
     return lines
 end
@@ -234,10 +283,17 @@ function Cb.begin(cb, party, rng)
     cb.round = 1
     cb.acts = {}
     for i, ch in ipairs(party) do
-        local ok, r = save(ch.dex, rng)
-        cb.acts[i] = ok
-        log(cb, string.format("Round 1: %s's DEX save %d against %d: %s", ch.name, r, ch.dex,
-            ok and "acts" or "loses this turn"))
+        if ch.panicked then
+            cb.acts[i] = false
+            log(cb, "Round 1: " .. ch.name .. " is panicked and does not act")
+        elseif C.alive(ch) and not ch.down then
+            local ok, r = save(ch.dex, rng)
+            cb.acts[i] = ok
+            log(cb, string.format("Round 1: %s's DEX save %d against %d: %s", ch.name, r, ch.dex,
+                ok and "acts" or "loses this turn"))
+        else
+            cb.acts[i] = false
+        end
     end
 end
 
@@ -253,15 +309,23 @@ function Cb.canAct(cb, i, ch)
     return cb.round ~= 1 or cb.acts[i] ~= false
 end
 
---- The fight is over: foes gone, the round count with them. PCs keep their wounds.
+--- The fight is over: foes gone, the round count with them. PCs keep their
+-- wounds: one taking Critical Damage is still dying until tended.
 function Cb.finish(cb, party)
-    for _, ch in ipairs(party) do ch.down = nil end
+    local clears = cb.clears
     local fresh = Cb.new()
     for k in pairs(cb) do cb[k] = nil end
     for k, v in pairs(fresh) do cb[k] = v end
+    -- Rooms fought in, not yet written on the map, stay to be.
+    if type(clears) == "table" and #clears > 0 then cb.clears = clears end
 end
 
-function Cb.foeLine(f)
+function Cb.foeLine(f, short)
+    if short then
+        -- Two to a row: HP and STR only, or how it left the fight.
+        if f.state ~= "fighting" then return f.state:upper() end
+        return string.format("%d HP %d STR", f.hp, f.str)
+    end
     local s = string.format("%d/%d HP  %d STR", f.hp, f.maxhp, f.str)
     if f.armor > 0 then s = s .. "  " .. f.armor .. " AR" end
     if f.state ~= "fighting" then s = s .. "  " .. f.state:upper() end

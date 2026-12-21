@@ -34,7 +34,7 @@ function Run.load(v)
     if type(v.party) ~= "table" then v.party = {} end
     local party = {}
     for _, ch in ipairs(v.party) do
-        if C.valid(ch) and #party < C.PARTY then table.insert(party, ch) end
+        if C.repair(ch) and #party < C.PARTY then table.insert(party, ch) end
     end
     v.party = party
     if type(v.current) ~= "number" or v.current < 1 or v.current > #party then v.current = #party > 0 and 1 or 0 end
@@ -58,10 +58,29 @@ function Run.load(v)
         v.region = nil
     end
     if type(v.realm) ~= "table" then v.realm = {} end
-    local realm = {}
-    for _, g in ipairs(v.realm) do
-        if R().valid(g) then table.insert(realm, R().upgrade(g)) end
+    -- A region dropped as broken moves those after it up: the ways between
+    -- regions and the party's place follow them.
+    local realm, moved = {}, {}
+    for i, g in ipairs(v.realm) do
+        if R().valid(g) then
+            table.insert(realm, R().upgrade(g))
+            moved[i] = #realm
+        end
     end
+    for _, g in ipairs(realm) do
+        for _, p in ipairs(g.points) do
+            local to = p.to
+            if to ~= nil then
+                local r = type(to) == "table" and type(to.region) == "number" and moved[to.region]
+                if r and type(to.point) == "number" and realm[r].points[to.point] then
+                    to.region = r
+                else
+                    p.to = nil
+                end
+            end
+        end
+    end
+    if type(v.at) == "number" then v.at = moved[v.at] end
     v.realm = realm
     -- Regions from before 0.6.1 get a way out on every side (a joined
     -- Kindle leaves that to the main, whose regions it follows).

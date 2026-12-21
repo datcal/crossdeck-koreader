@@ -50,7 +50,8 @@ runs = part.load(nil, function(k)
                               region = oldRegion } or nil
 end)
 s = runs.list[1]
-assert(#s.party == 1 and s.current == 1 and O.valid(s.oracle) and s.time.watch == 1 and #s.realm == 1 and s.at == 1)
+-- A character with a broken field is mended, not lost.
+assert(#s.party == 2 and s.party[1].name == "Nameless" and s.current == 1 and O.valid(s.oracle) and s.time.watch == 1 and #s.realm == 1 and s.at == 1)
 assert(Run.region(s) == oldRegion and s.region == nil and #s.combat.foes == 0 and s.name == "First run")
 runs = part.load({ list = { { name = "A" }, "broken", { name = "B", realm = { { points = {} } } } }, active = 7 })
 assert(#runs.list == 3 and runs.active == 1 and runs.list[3].name == "B" and #runs.list[3].realm == 0)
@@ -84,7 +85,8 @@ for seed = 1, 300 do
     local ch = C.generate()
     assert(C.valid(ch))
     for _, a in ipairs(C.ATTRS) do assert(ch[a] >= 3 and ch[a] <= 18 and ch[a] == ch["max" .. a]) end
-    assert(ch.hp >= 1 and ch.hp <= 6 and ch.age >= 12 and ch.age <= 50 and ch.gold >= 3 and ch.gold <= 18)
+    local hp = ch.hp - (ch.hpBonus or 0)
+    assert(hp >= 1 and hp <= 6 and ch.age >= 12 and ch.age <= 50 and ch.gold >= 3 and ch.finished)
     assert(C.armor(ch) <= C.MAX_ARMOR)
     local slots = C.slots(ch)
     assert(#slots == C.SLOTS)
@@ -95,11 +97,19 @@ local ch = C.generate(fixed({ 4 }))
 assert(ch.name == "Arlo" and C.background(ch).name == "Cutpurse" and ch.str == 3 and ch.hp == 1 and ch.age == 12)
 assert(C.armor(ch) == 1, "padded leather")
 local slots, used = C.slots(ch)
--- Rations, torch, twin daggers (bulky: two slots), padded leather, lockpicks, fence cutters, catring.
-assert(used == 8 and slots[3].kind == "item" and slots[4].second and slots[9].kind == "empty")
-assert(C.petty(ch)[1] == "Black Outfit (petty)")
-assert(C.addFatigue(ch, 1) and C.addFatigue(ch, 1) and not C.addFatigue(ch, 1), "ten slots at most")
-assert(select(2, C.slots(ch)) == 10 and C.slots(ch)[9].kind == "fatigue")
+-- Rations, torch, twin daggers (bulky: two slots), padded leather, lockpicks, fence cutters, catring,
+-- and the bond's Single Gem.
+assert(used == 9 and slots[3].kind == "item" and slots[4].second and slots[10].kind == "empty")
+assert(C.petty(ch)[1] == "Black Outfit (petty)" and ch.items[#ch.items].t:match("^Single Gem"))
+assert(ch.gold == 3 and ch.finished and C.finish(ch) and ch.gold == 3, "the bond's things once")
+-- Fatigue: the tenth slot fills (a full inventory: 0 HP); then an item is dropped for each more.
+local hp0 = ch.hp
+assert(C.addFatigue(ch, 1) and ch.hp == 0 and select(2, C.slots(ch)) == 10)
+ch.hp = hp0
+local ok, dropped = C.addFatigue(ch, 1)
+assert(ok and dropped:match("^Single Gem") and ch.fatigue == 2 and select(2, C.slots(ch)) == 10)
+assert(C.slots(ch)[9].kind == "fatigue" and C.slots(ch)[10].kind == "fatigue")
+assert(C.addFatigue(ch, -2) and ch.fatigue == 0)
 -- Saves: equal or under passes, 1 always, 20 never.
 ch.dex = 10
 assert(C.save(ch, "dex", fixed({ 9 })) and C.save(ch, "dex", fixed({ 0 })) and not C.save(ch, "dex", fixed({ 10 })))
@@ -120,8 +130,15 @@ assert(O.reaction(o, fixed({ 5, 5 })).t == "Helpful")
 assert(O.consult(o, "dungeon_event", fixed({ 5 })).t == "Quiet")
 local time = T.new()
 time.season = 4
-assert(O.consult(o, "weather", fixed({ 5 }), time).t == "Extreme" and time.extreme)
-assert(O.consult(o, "weather", fixed({ 5 }), time).t == "Catastrophic", "Extreme twice running")
+-- A weather reading leaves the run's weather alone; the day's roll does not.
+assert(O.consult(o, "weather", fixed({ 5 }), time).t == "Extreme" and not time.extreme and time.weather == nil)
+assert(O.consult(o, "weather", fixed({ 5 }), time).t == "Extreme", "a reading is not a day")
+assert(T.rollWeather(time, fixed({ 5 })) == "Extreme" and time.extreme)
+assert(T.rollWeather(time, fixed({ 5 })) == "Extreme", "rolled again the same day: compared with the day before")
+time.day = 2
+assert(T.rollWeather(time, fixed({ 5 })) == "Catastrophic", "Extreme two days running")
+assert(O.consult(o, "weather", fixed({ 5 }), time).t == "Catastrophic" and time.day == 2)
+time.day = 1
 -- A die drop table leads to the table it names: a 4 is a Special room.
 assert(O.consult(o, "dungeon_room", fixed({ 3, 0, 0 })).t:match("^Special: "))
 local seen = {}
@@ -297,7 +314,7 @@ local lines = C.makeCamp({ fed, camper })
 assert(fed.fatigue == 0 and fed.hp == fed.maxhp and not fed.deprived and camper.deprived and #lines == 2)
 -- Supply: 1d4 for one, 1d6 for two; rations go where there is room.
 local die, n, carried = C.supply({ fed }, fixed({ 3 }))
-assert(die == 4 and n == 4 and carried == 2, "two free slots")
+assert(die == 4 and n == 4 and carried == 1, "one free slot")
 -- Wilderness actions move time on, and write the journal.
 math.randomseed(3)
 local A = require("crossdeck/cairn/actions")
@@ -310,6 +327,7 @@ assert(A.makeCamp(run) and run.time.watch == 2)
 assert(A.supply(run):match("^Foraged 1d6") and run.time.watch == 3)
 assert(A.explore(run, fixed({ 0, 0, 0, 2 })):match("^Found: .* Die of Fate 3: nothing more") and run.time.day == 2)
 local count = #Run.region(run).points
+run.encounter = nil
 assert(A.explore(run, function(n) return n == 6 and 5 or math.random(0, n - 1) end):find("Die of Fate 6: ") and #Run.region(run).points == count + 1)
 local reg = Run.region(run)
 reg.at = 1
@@ -319,6 +337,7 @@ for _, q in ipairs(reg.paths) do if (q.a == 1 or q.b == 1) and R.known(q) then p
 local dest = p1.a == 1 and p1.b or p1.a
 assert(not A.travel(run, dest))
 run.time.weather = "Nice"
+run.encounter = nil
 before = run.time.day * 3 + run.time.watch
 local line = A.travel(run, dest, fixed({ 5, 0, 0, 0, 0, 0, 0, 0, 0 }))
 assert(line and reg.at == dest and run.time.day * 3 + run.time.watch - before == R.watches(p1))
@@ -334,6 +353,7 @@ for _, pt in ipairs(reg.points) do assert(pt.seen) end
 reg.at = 1
 local out = R.edgeAt(reg, nil, "east")
 reg.at = select(2, (function() for _, q in ipairs(reg.paths) do if q.a == out then return q, q.b end if q.b == out then return q, q.a end end end)())
+run.encounter = nil
 line = A.travel(run, out, fixed({ 5 }))
 assert(line and #run.realm == 2 and run.at == 2 and line:find("Into "))
 local next_ = Run.region(run)
@@ -345,7 +365,9 @@ for _, q in ipairs(next_.paths) do if q.a == next_.at or q.b == next_.at then q2
 q2.kind = "standard"
 local nb = q2.a == next_.at and q2.b or q2.a
 local entry = next_.at
+run.encounter = nil
 A.travel(run, nb, fixed({ 5 }))
+run.encounter = nil
 A.travel(run, entry, fixed({ 5 }))
 assert(run.at == 1 and reg.at == out and #run.realm == 2)
 
@@ -458,7 +480,9 @@ assert(hero.hp == 0 and cb.log[#cb.log]:find("Scar 1, Lasting Scar"), cb.log[#cb
 Cb.hurt(cb, hero, 3, false, fixed({ 19 }))
 assert(hero.str == 7 and hero.down == "crit" and not Cb.canAct(cb, 1, hero))
 Cb.finish(cb, { hero })
-assert(cb.round == 0 and #cb.foes == 0 and not hero.down and Cb.valid(cb))
+-- The fight ends; the dying stay dying until tended.
+assert(cb.round == 0 and #cb.foes == 0 and hero.down == "crit" and Cb.valid(cb))
+hero.down = nil
 
 -- Encounters: who comes, how many, their Reaction, then FIGHT, TALK or AVOID.
 local E = require("crossdeck/cairn/encounter")
@@ -534,7 +558,8 @@ assert(who == rm and whyRoom:find("this room's goblinoid"))
 local renc = E.start(erun, fixed({ 0, 0, 0 }))
 assert(renc.foe == rm.name and renc.room == ed.at)
 E.fight(erun)
-assert(mroom.cleared and #erun.combat.foes >= 1 and erun.combat.foes[1].kind == rm.name)
+-- Cleared on the fight (a guest may not write on the map), then on the room.
+assert(not mroom.cleared and E.cleared(erun, mroom, ed.at) and #erun.combat.foes >= 1 and erun.combat.foes[1].kind == rm.name)
 Cb.finish(erun.combat, erun.party)
 for _, room in ipairs(ed.rooms) do
     if room ~= mroom and room.type == "monster" then room.type = "lore" end
@@ -607,8 +632,11 @@ mage.fatigue = 0
 assert(C.spellText(mage.items[1], mage):find("^Read Mind: "))
 assert(C.cast(mage, 1, false) == mage.name .. " casts Read Mind and adds a Fatigue." and mage.fatigue == 1 and #mage.items == 2)
 assert(C.cast(mage, 2, true, fixed({ 0 })):find("WIL save 1: it works") and #mage.items == 1)
-for _ = 1, 9 do C.addFatigue(mage, 1) end
-assert(C.cast(mage, 1, false):find("no room for the Fatigue: drop an item"))
+-- A full inventory: casting drops another item for the Fatigue, never the book.
+table.insert(mage.items, { t = "Rope" })
+for _ = 1, 7 do C.addFatigue(mage, 1) end
+assert(C.cast(mage, 1, false):find("dropping Rope to make room") and mage.items[1].t == "Spellbook: Read Mind")
+assert(mage.fatigue == 9 and mage.hp == 0, "nine Fatigue and the book: ten slots, 0 HP")
 local magicFound = 0
 for bi, b in ipairs(D.backgrounds) do
     for i, t in ipairs(b.tables) do
@@ -626,6 +654,240 @@ for bi, b in ipairs(D.backgrounds) do
     end
 end
 assert(magicFound >= 6)
+
+-- ---- Fixes from the audit ------------------------------------------------------------
+
+-- Background tables: gear keeps its dice, Armor and flags; extra HP and gold once.
+do
+    local ks = C.generate(fixed({ 13 }), true) -- Kettlewright, raw
+    assert(C.background(ks).name == "Kettlewright")
+    ks.picks = { 5, 1 }
+    ks.items = C.gear(ks.bg, ks.picks)
+    local sword
+    for _, it in ipairs(ks.items) do if it.t:match("^Long Sword") then sword = it end end
+    local d10
+    for _, wpn in ipairs(Cb.weapons(ks)) do if wpn.name == "Long Sword" then d10 = wpn.dice[1] end end
+    assert(sword and sword.b and d10 == 10, "Long Sword (d10, bulky)")
+    local hp, gold = ks.maxhp, ks.gold
+    C.finish(ks, fixed({ 3 }))
+    assert(ks.hpBonus == 4 and ks.maxhp == hp + 4 and ks.hp == ks.maxhp)
+    ks.picks = { 1, 1 }
+    ks.finished, ks.hpBonus = nil, nil
+    gold = ks.gold
+    C.finish(ks)
+    assert(ks.gold == gold + 40, "an extra 40gp")
+    assert(D.bondGear[2].gold == 20 and D.bondGear[2].items[1].p and #D.bondGear[20].items == 0)
+end
+-- The Omen: only the youngest rolls it.
+do
+    local a, b = C.generate(), C.generate()
+    a.age, b.age = 20, 30
+    assert(C.story(b, { a, b }):find(a.name .. ", the youngest") and not C.story(a, { a, b }):find("the youngest"))
+end
+-- The dead neither eat nor rest nor carry what is foraged.
+do
+    local live, dead = C.generate(fixed({ 4 })), C.generate(fixed({ 4 }))
+    dead.str, dead.hp = 0, 0
+    local r = #dead.items
+    C.makeCamp({ live, dead })
+    assert(#dead.items == r and dead.hp == 0 and not C.alive(dead) and C.alive(live))
+    assert(C.tire(dead) == nil and dead.fatigue == 0)
+end
+
+-- Wilderness time: day 1 has weather; the night watch rolls two events; no
+-- camp is a Fatigue and deprived; deprived over a day, a Fatigue a day.
+do
+    math.randomseed(21)
+    local wr = Run.new("Night")
+    J.attach(wr)
+    wr.party = { C.generate(fixed({ 4 })) }
+    local pc = wr.party[1]
+    A.newRegion(wr)
+    assert(A.nextWatch(wr, fixed({ 0, 1 })) and wr.time.weather, "the first day's weather")
+    wr.encounter = nil
+    A.nextWatch(wr, fixed({ 1 }))
+    assert(wr.time.watch == 3 and pc.fatigue == 0)
+    A.nextWatch(wr, fixed({ 0, 1, 2 })) -- day 2: its weather, then the night's two events (Sign, Environment); no camp
+    assert(wr.time.day == 2 and wr.time.last.name == "Sign / Environment", wr.time.last.name)
+    assert(pc.fatigue == 1 and pc.deprived and pc.deprivedWhy == "no sleep" and pc.deprivedDay == 1)
+    -- Sleep-deprived travel: the terrain a step harder.
+    assert(A.weatherToll("Nice", 1, true) == 1 and A.weatherToll("Nice", 3, true) == 0)
+    -- Camp at night: rested, and the night's one event only.
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    assert(A.makeCamp(wr, fixed({ 1, 1, 1 })) and wr.time.day == 3 and not wr.time.last.name:find("/"))
+    assert(pc.fatigue == 0 and not pc.deprived)
+    -- No rations: hungry; a day on, still deprived: a Fatigue.
+    for i = #pc.items, 1, -1 do if pc.items[i].t:match("^Ration") then table.remove(pc.items, i) end end
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    A.makeCamp(wr, fixed({ 1, 1, 1 }))
+    assert(pc.deprived and pc.deprivedWhy == "hunger" and pc.deprivedDay == 3 and pc.fatigue == 0)
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    A.nextWatch(wr, fixed({ 1, 1, 1 }))
+    A.makeCamp(wr, fixed({ 1, 1, 1 }))
+    assert(wr.time.day == 5 and pc.fatigue == 1, "deprived for more than a day")
+    -- Not while an encounter waits, nor inside a dungeon.
+    wr.encounter = { foe = "Goblin", count = 1, reaction = "Wary" }
+    assert(A.nextWatch(wr) == nil and A.makeCamp(wr) == nil and A.explore(wr) == nil)
+    wr.encounter = nil
+    wr.inside = 1
+    assert(select(2, A.supply(wr)):find("dungeon"))
+    wr.inside = nil
+end
+
+-- Dungeon: a lantern burns oil, a candle helmet its uses; the dark brings panic.
+do
+    math.randomseed(8)
+    local lr = Run.new("Lantern")
+    J.attach(lr)
+    lr.party = { C.generate(fixed({ 4 })) }
+    local pc = lr.party[1]
+    A.newRegion(lr)
+    local lg = Run.region(lr)
+    lg.points[lg.at].type = "dungeon"
+    Dg.enter(lr)
+    lr.encounter = nil
+    local ld = Dg.current(lr)
+    ld.event = nil
+    pc.items = { { t = "Lantern" }, { t = "Oil Can (6 uses)" } }
+    assert(Dg.light(lr):find("lights a lantern %(oil: 5 uses left%)") and ld.lit)
+    ld.lit = false
+    pc.items = { { t = "Candle Helmet (+1 Armor, dim, 6 uses)" } }
+    assert(Dg.light(lr):find("lights a candle") and C.armor(pc) == 1)
+    ld.lit = false
+    pc.items = { { t = "Lantern" } }
+    assert(Dg.light(lr) == nil, "a lantern needs oil")
+    -- Into the next room in the dark: WIL save 20 fails, panic, 0 HP.
+    local nextR
+    for _, q in ipairs(ld.paths) do
+        if (q.a == ld.at or q.b == ld.at) and not nextR then
+            q.kind = "standard"
+            nextR = q.a == ld.at and q.b or q.a
+        end
+    end
+    do
+        ld.rooms[nextR].type = "lore"
+        ld.rooms[nextR].visited = true
+        pc.hp = 3
+        assert(Dg.move(lr, nextR, fixed({ 19 })):find("panics") and pc.panicked and pc.hp == 0)
+        local cbp = Cb.new()
+        Cb.addFoe(cbp, B.find("Goblin"))
+        Cb.begin(cbp, { pc }, fixed({ 0 }))
+        assert(not Cb.canAct(cbp, 1, pc), "the panicked do not act in the first round")
+        pc.items = { { t = "Torch (3 uses)" } }
+        assert(Dg.light(lr):find("calms down") and not pc.panicked)
+    end
+    -- NEXT TURN and EVENT go by the dungeon's rules: a waiting Exhaustion stays.
+    ld.event = { name = "Exhaustion", t = "", turn = lr.time.turn, room = ld.at, pending = true }
+    local turn0 = lr.time.turn
+    assert(Dg.wait(lr) == nil and Dg.noise(lr) == nil and lr.time.turn == turn0 and Dg.exhausted(lr))
+    ld.event = nil
+    ld.rooms[ld.at].turns = 0
+    assert(Dg.wait(lr, fixed({})) and lr.time.turn == turn0 + 1, "a first turn in place: no event")
+    assert(Dg.wait(lr, fixed({ 5 })).name == "Quiet", "a second turn: an event")
+    -- A conditional way: a climb needs rope.
+    local cq
+    for _, q in ipairs(ld.paths) do if q.a == ld.at or q.b == ld.at then cq = q end end
+    cq.kind, cq.condition, cq.open = "conditional", "A climb: needs rope or climbing gear", nil
+    local there = cq.a == ld.at and cq.b or cq.a
+    ld.event = nil
+    assert(select(2, Dg.move(lr, there)):find("No one carries rope"))
+    pc.items = { { t = "Rope (50ft)" } }
+    ld.lit = true
+    local t1 = lr.time.turn
+    assert(Dg.move(lr, there, fixed({ 5, 5, 5, 5 })):find("takes a turn") and lr.time.turn == t1 + 2 and cq.open)
+end
+
+-- Encounters: one waiting is never replaced; a fight that is over ends
+-- before the next joins it; the count is kept sane.
+do
+    local er = Run.new("Again")
+    J.attach(er)
+    er.party = { C.generate(fixed({ 4 })) }
+    local e1 = E.start(er, fixed({ 0, 0, 0 }), { monster = "Goblin" })
+    assert(E.start(er, nil, { monster = "Wolf" }) == e1 and er.encounter.foe == "Goblin")
+    E.fight(er)
+    Cb.begin(er.combat, er.party, fixed({ 0 }))
+    Cb.nextRound(er.combat)
+    for _, f in ipairs(er.combat.foes) do f.state = "dead" end
+    E.start(er, fixed({ 1, 0, 0 }), { monster = "Goblin" })
+    E.fight(er)
+    assert(er.combat.round == 0 and #er.combat.foes == 2 and er.combat.start == 2 and not er.combat.first)
+    local big = { foe = "Goblin", count = 1e9, reaction = "Wary" }
+    assert(E.valid(big) and big.count == E.MAX_COUNT)
+end
+
+-- Combat: several on one foe keep the single highest; detachments; a lone
+-- foe's morale once; the dying stay dying.
+do
+    local cb2 = Cb.new()
+    local a, b = C.generate(fixed({ 4 })), C.generate(fixed({ 4 }))
+    a.name, b.name = "A", "B"
+    local ogre = Cb.addCustom(cb2, "Ogre", 10, 0, 15, 8)
+    Cb.begin(cb2, { a, b }, fixed({ 0, 0 }))
+    local club = { name = "Club", dice = { 6 } }
+    Cb.pcAttack(cb2, a, club, nil, 1, fixed({ 4 })) -- 5
+    assert(ogre.hp == 5)
+    Cb.pcAttack(cb2, b, club, nil, 1, fixed({ 2 })) -- 3: lower, nothing more
+    assert(ogre.hp == 5 and cb2.log[#cb2.log]:find("highest is kept"))
+    Cb.pcAttack(cb2, b, club, nil, 1, fixed({ 5 })) -- 6: one more than 5
+    assert(ogre.hp == 4)
+    Cb.nextRound(cb2)
+    Cb.pcAttack(cb2, a, club, nil, 1, fixed({ 2 })) -- a new round counts in full
+    assert(ogre.hp == 1)
+    -- A detachment: attacked impaired (d4); its attacks enhanced (d12), at everyone.
+    local cb3 = Cb.new()
+    local det = Cb.addFoe(cb3, { name = "Soldiers", hp = 8, armor = 0, str = 10, dex = 10, wil = 10, detachment = true,
+                                attacks = { { name = "spears", dice = { 6 } } } })
+    Cb.pcAttack(cb3, a, { name = "Long Sword", dice = { 10 } }, nil, 1, fixed({ 3, 19, 19 }))
+    assert(det.hp == 4 and cb3.log[#cb3.log]:find("d4: 4, impaired"))
+    a.hp, a.maxhp, b.hp, b.maxhp = 20, 20, 20, 20
+    a.items, b.items = {}, {}
+    local lines = Cb.foeAttack(cb3, 1, 1, { a, b }, a, nil, fixed({ 11, 11 }))
+    assert(#lines == 2 and a.hp == 8 and b.hp == 8 and lines[1]:find("d12"))
+    -- A lone foe at 0 HP saves once.
+    local cb4 = Cb.new()
+    local wolf = Cb.addCustom(cb4, "Wolf", 3, 0, 8, 6)
+    local wolf2 = Cb.addCustom(cb4, "Wolf", 3, 0, 8, 6)
+    wolf2.state = "dead"
+    Cb.pcAttack(cb4, a, club, nil, 1, fixed({ 2, 0 }))
+    assert(wolf.hp == 0 and wolf.moraled and wolf.state == "fighting")
+    local n = #cb4.log
+    Cb.nextRound(cb4)
+    Cb.pcAttack(cb4, a, { name = "Fist", dice = { 4 } }, nil, 1, fixed({ 0, 0 }))
+    for k = n + 1, #cb4.log do assert(not cb4.log[k]:find("Morale"), "once") end
+end
+
+-- Saves: a broken region is dropped, the ways after it follow it.
+do
+    math.randomseed(4)
+    local g1, g2 = R.new(), R.new()
+    local e2
+    for i, q in ipairs(g2.points) do if q.type == "edge" then e2 = i end end
+    g2.points[e2].to = { region = 3, point = 1 }
+    local loaded = Run.load({ name = "Shift", realm = { "broken", g2, g1 }, at = 3 })
+    assert(#loaded.realm == 2 and loaded.realm[1].points[e2].to.region == 2 and loaded.at == 2)
+    local loaded2 = Run.load({ name = "Bad", realm = { { points = { 1, 2 }, paths = {}, at = 1 } } })
+    assert(#loaded2.realm == 0)
+end
+
+-- Scars: applied, or kept for recovery; Bandits four or more are a detachment with a leader.
+do
+    local sc = C.generate(fixed({ 4 }))
+    sc.maxhp, sc.hp = 2, 2
+    assert(C.scar(sc, 2, fixed({ 5 })):find("max HP 6") and sc.maxhp == 6)
+    assert(C.scar(sc, 4, fixed({ 0 })):find("waits") and #sc.scars == 1)
+    assert(C.recoverScar(sc, 1, fixed({ 5, 5 })):find("max HP 12") and sc.maxhp == 12 and #sc.scars == 0)
+    assert(C.scar(sc, 3, fixed({})) and sc.deprived and sc.deprivedWhy == "walloped")
+    assert(C.recoverScar(sc, 1, fixed({ 2 })) and sc.maxhp == 15 and not sc.deprived)
+    local br = Run.new("Bandits")
+    J.attach(br)
+    br.party = { C.generate(fixed({ 4 })) }
+    br.encounter = { foe = "Bandit", count = 4, reaction = "Hostile" }
+    local _, foes = E.fight(br)
+    assert(#foes == 2 and foes[1].detachment and foes[1].name == "Bandits (4)" and foes[2].wil == 13)
+end
 
 -- Rules: every section has text.
 local rules = require("crossdeck/cairn/rules")

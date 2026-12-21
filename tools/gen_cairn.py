@@ -127,7 +127,8 @@ def gear(line):
     item = {"t": t}
     if re.search(r"\bbulky\b", t, re.I):
         item["b"] = True
-    if re.search(r"\bpetty\b", t, re.I):
+    if re.search(r"\bpetty\b", t, re.I) or re.search(r"\+\d+ slots", t):
+        # A mount or a cart carries; it takes no slot itself.
         item["p"] = True
     return item
 
@@ -164,20 +165,59 @@ def background(slug):
         q = re.sub(r"\s*Roll 1d6:?\s*$", "", head).strip()
         rows = []
         for r in t[0]["rows"]:
-            if len(r) >= 3:
+            if len(r) >= 3 and len(clean(r[1])) <= 40:
                 rows.append({"item": clean(r[1]), "t": clean(r[2])})
             else:
-                rows.append({"t": clean(r[1]), "items": [b for b in bolds(r[1]) if keep_item(b)]})
+                raw = " ".join(c for c in r[1:] if c.strip())
+                row = {"t": clean(raw), "items": row_items(raw)}
+                gp = re.search(r"(?:an extra |Prize Money\W*\(?)(\d+)\s*gp", clean(raw), re.I)
+                if gp:
+                    row["gold"] = int(gp.group(1))
+                hp = re.search(r"\+d(\d+) HP", clean(raw))
+                if hp:
+                    row["hp"] = int(hp.group(1))
+                rows.append(row)
         tabs.append({"q": q, "rows": rows})
     return {"name": title, "quote": quote, "names": names, "gold": gold, "gear": start, "tables": tabs}
 
 
 NOT_ITEMS = {"str", "dex", "wil", "hp", "fatigue", "armor", "recharge", "supply", "make camp",
-             "deprived", "panicked", "critical damage", "marchguard", "dawn brigade"}
+             "deprived", "panicked", "critical damage", "marchguard", "dawn brigade",
+             # Bold words in the backgrounds' tables that are not things to carry: body parts,
+             # trainings, vows, orders, companions, rules words.
+             "eye", "ears", "chest", "arm", "foot", "easy", "specialty", "not of your specialty",
+             "mortal wound", "roots", "werewolf", "war", "falconry", "hunting", "one step",
+             "tournaments", "training", "scouting", "living nightmare", "attributes", "raven familiar",
+             "paper legs", "honesty", "poverty", "selflessness", "mercy", "charity", "valor",
+             "weapon type", "omens", "no innocent blood", "revere the tools of death",
+             "to the death, always", "revere the dead", "loyalty to the work", "always pay your debts",
+             "order of the crossroads", "order of the bleeding star", "order of the glass sigil",
+             "order of the blank eye", "order of canaas", "order of the silent veil", "result",
+             "mind-altering magical effects", "bonds", "gate", "prize money"}
+
+
+def row_items(raw):
+    """The things a background's table row gives: each bold name with what its brackets
+    say ("Long Sword (d10, bulky)"), so the sheet knows its die, Armor, slots and uses.
+    "The Detect Magic Spellbook" is that spellbook; "Rations" only count with their uses."""
+    out = []
+    for m in re.finditer(r"\*\*([^*]+)\*\*(\s*\(([^)]*)\))?(\s+Spellbook)?", raw):
+        name, paren = clean(m.group(1)), m.group(3)
+        if m.group(4) and name not in ("Spellbook", "Scroll"):
+            out.append({"t": "Spellbook: " + name})
+            continue
+        if not keep_item(name) or (name.lower() == "rations" and not paren):
+            continue
+        if name in ("Spellbook", "Scroll"):
+            out.append({"t": name})
+            continue
+        out.append(gear(name + (" (" + clean(paren) + ")" if paren else "")))
+    return out
 
 
 def keep_item(b):
-    return b.lower() not in NOT_ITEMS and not re.fullmatch(r"[+-]?\d.*", b)
+    return (b.lower() not in NOT_ITEMS and not re.fullmatch(r"[+-]?d?\d.*", b)
+            and not re.search(r"\d+\s*gp\b", b, re.I))
 
 
 def background_slugs():
@@ -200,6 +240,33 @@ def traits():
             for i in (0, 2):
                 pairs.append((int(clean(row[i])), clean(row[i + 1])))
         out.append({"name": name, "rows": [v for _, v in sorted(pairs)]})
+    return out
+
+
+# Bold names in the Bonds that are people or places, not things.
+BOND_NOT_ITEMS = {"lord of winter", "oak lord's", "moss witch", "dawn brigade"}
+
+
+def bond_gear(text):
+    """What each bond gives to carry, and gold ("Take 20Gp")."""
+    out = []
+    for r in tables(text)[0]["rows"]:
+        raw = r[1]
+        g = {"items": [it for it in row_items(raw) if not re.fullmatch(r"\d+\s*gp", it["t"], re.I)]}
+        gp = re.search(r"\*\*(\d+)\s*gp\*\*", raw, re.I)
+        if gp:
+            g["gold"] = int(gp.group(1))
+        keep = []
+        for it in g["items"]:
+            if it["t"].lower() in BOND_NOT_ITEMS:
+                continue
+            # "a **Portrait** in a locket (_petty_)": petty a few words on.
+            m = re.search(re.escape("**" + it["t"] + "**") + r"[^*|.]{0,20}?_petty_", raw)
+            if m:
+                it["p"] = True
+            keep.append(it)
+        g["items"] = keep
+        out.append(g)
     return out
 
 
@@ -501,6 +568,7 @@ def main():
         "traits": traits(),
         "bonds": [r[0] for r in d_table(section(cc, "Bonds"))],
         "omens": [r[0] for r in d_table(section(cc, "Omens"))],
+        "bondGear": bond_gear(section(cc, "Bonds")),
         "scars": scars(),
         "reactions": {"range": rh, "result": rv},
         "dungeonEvents": events("Dungeon Events"),

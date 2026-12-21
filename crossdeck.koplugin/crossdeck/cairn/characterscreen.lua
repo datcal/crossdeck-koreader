@@ -133,7 +133,7 @@ end
 
 function Screen:story()
     local TextViewer = require("ui/widget/textviewer")
-    UIManager:show(TextViewer:new{ title = self:pc().name, text = C.story(self:pc()) })
+    UIManager:show(TextViewer:new{ title = self:pc().name, text = C.story(self:pc(), self:party().party) })
 end
 
 function Screen:maxDialog(what)
@@ -147,8 +147,33 @@ function Screen:maxDialog(what)
         -- Deprived: no HP back from rest until the need is met.
         table.insert(rows, { { ch.deprived and "No longer deprived" or "Deprived (no food or rest)", function()
             ch.deprived = not ch.deprived
+            ch.deprivedDay, ch.deprivedWhy = nil, nil
+            if ch.deprived and self.state and self.state.cairn and self.state.cairn.time then
+                ch.deprivedDay = self.state.cairn.time.day
+            end
             self:changed()
         end } })
+        -- Panic: a WIL save, as an action, overcomes it.
+        if ch.panicked then
+            table.insert(rows, { { "Panicked: try to calm down (WIL save)", function()
+                if C.save(ch, "wil") then ch.panicked = nil end
+                self:changed()
+            end } })
+        end
+        -- Scars whose roll waits for recovery.
+        for k, sc in ipairs(type(ch.scars) == "table" and ch.scars or {}) do
+            local scar = require("crossdeck/cairn/data").scars[sc.n]
+            if scar then
+                table.insert(rows, { { "Recovered from " .. scar.name .. ": roll", function()
+                    self.note = C.recoverScar(ch, k)
+                    self:changed()
+                end } })
+            end
+        end
+        -- Critical Damage: given aid, they stabilize.
+        if ch.down == "crit" then
+            table.insert(rows, { { "Dying: tended, stabilized", function() ch.down = nil self:changed() end } })
+        end
     end
     table.insert(rows, { { "Close" } })
     choose("Maximum " .. name .. ": " .. ch["max" .. what], rows)
@@ -188,11 +213,24 @@ function Screen:slotDialog(slot)
                 if t ~= "" then it.t = t self:changed() end
             end)
         end }, { it.b and "Not bulky" or "Bulky (2 slots)", function() it.b = not it.b or nil self:changed() end } },
-        { { "Petty (no slot)", function() it.p = true self:changed() end },
+        { { it.p and "Not petty (takes a slot)" or "Petty (no slot)", function() it.p = not it.p or nil self:changed() end },
           { "Drop it", function() table.remove(ch.items, slot.i) self:changed() end } },
         { { "Close" } },
     }) do table.insert(rows, row) end
     choose(it.t, rows)
+end
+
+-- The petty items: pick one to use, cast, carry in a slot or drop.
+function Screen:pettyDialog()
+    local ch = self:pc()
+    local rows = {}
+    for i, it in ipairs(ch.items) do
+        if it.p then
+            table.insert(rows, { { it.t, function() self:slotDialog({ kind = "item", i = i }) end } })
+        end
+    end
+    table.insert(rows, { { "Close" } })
+    choose("Petty items (no slot)", rows)
 end
 
 -- ---- drawing ------------------------------------------------------------------------
@@ -265,7 +303,8 @@ function Screen:draw(c)
         end, true)
     end)
     y = y + 38
-    local line = b.name .. ", age " .. ch.age .. (ch.deprived and ", DEPRIVED" or "") .. "  \u{203A}"
+    local line = b.name .. ", age " .. ch.age .. (ch.deprived and (", DEPRIVED" .. (ch.deprivedWhy and (" (" .. ch.deprivedWhy .. ")") or "")) or "")
+        .. (ch.panicked and ", PANICKED" or "") .. (ch.down == "crit" and ", DYING" or ch.down == "dead" and ", DEAD" or "") .. "  \u{203A}"
     c:text(m, y, W - 2 * m, 24, line, UI.BUTTON, { align = "left", regular = true })
     c:hot(m, y - 4, W - 2 * m, 32, function() self:story() end)
     y = y + 32
@@ -290,7 +329,9 @@ function Screen:draw(c)
     y = y + 30
     local rows = C.SLOTS / 2
     local sg = 6
-    local sh = math.min(56, (barY - 12 - y - (rows - 1) * sg) / rows)
+    local petty = C.petty(ch)
+    local pettyH = #petty > 0 and 32 or 0
+    local sh = math.min(56, (barY - 12 - pettyH - y - (rows - 1) * sg) / rows)
     local sw = (W - 2 * m - sg) / 2
     for k, slot in ipairs(slots) do
         local sx = m + ((k - 1) % 2) * (sw + sg)
@@ -307,6 +348,13 @@ function Screen:draw(c)
                 { align = "left", regular = true, color = slot.second and UI.GREY or UI.BLACK })
         end
         c:hot(sx, sy, sw, sh, function() self:slotDialog(slot) end)
+    end
+    -- Petty items take no slot: a line under the slots, tap to use them.
+    if #petty > 0 then
+        local py = y + rows * (sh + sg) + 2
+        local t = "Petty: " .. table.concat(petty, ", ") .. "  \u{203A}"
+        c:text(m, py, W - 2 * m, 26, t, c:fit(t, W - 2 * m, { UI.BUTTON, UI.TILE }, true), { align = "left", regular = true })
+        c:hot(m, py - 2, W - 2 * m, 30, function() self:pettyDialog() end)
     end
 
     UI.bottomBar(c, "STORY", function() self:story() end, "NEW", function() self:newCharacter() end, true)

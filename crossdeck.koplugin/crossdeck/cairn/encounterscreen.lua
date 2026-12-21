@@ -8,6 +8,7 @@ leaves the encounter waiting; the Region and Time screens show it again.
 The rules are in cairn/encounter.lua; this only shows them.
 --]]--
 
+local C = require("crossdeck/cairn/character")
 local E = require("crossdeck/cairn/encounter")
 local UI = require("crossdeck/ui")
 local UIManager = require("ui/uimanager")
@@ -83,7 +84,7 @@ function Screen:avoid()
     local dialog
     local buttons = {}
     for i, ch in ipairs(run.party) do
-        table.insert(buttons, { { text = ch.name .. "  (DEX " .. ch.dex .. ")", enabled = ch.str > 0 and not ch.down,
+        table.insert(buttons, { { text = ch.name .. "  (DEX " .. ch.dex .. ")", enabled = C.alive(ch) and not ch.down,
             callback = function()
                 UIManager:close(dialog)
                 local ok, line = E.avoid(run, i)
