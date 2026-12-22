@@ -57,7 +57,11 @@ the first time, a climb needs rope and a narrow gap lets nothing bulky by;
 panic in the dark is checked on each move without light, and a light calms
 it; a Scar whose roll waits for recovery is rolled when the player says
 so; a background row's "+dN HP" is rolled once at creation; a
-sprung trap deals d6 to STR or DEX; a mount or cart ("+N slots") takes no
+sprung trap deals d6 to STR or DEX; a trap room shows a sign (the
+plugin's words, by what the trap does) and looks like a room of the Lore
+table until found, some rooms show a sign that means nothing, an unfound
+trap may spring when the party does anything there but search, and an
+unfound hidden way shows as a draft; a mount or cart ("+N slots") takes no
 slot (a bulky cart takes two) and holds what would fill a character's last
 slot; foraged rations are not taken into the tenth slot; a donkey pulling a
 carried cart or wagon gives the smaller number; mounts eat Animal Feed

@@ -492,7 +492,11 @@ function C.scar(ch, n, rng)
     n = math.max(1, math.min(#D.scars, n))
     ch.scars = type(ch.scars) == "table" and ch.scars or {}
     local parts = {}
-    if SPOTS[n] then table.insert(parts, SPOTS[n][rng(6) + 1]) end
+    local spot = SPOTS[n] and SPOTS[n][rng(6) + 1] or nil
+    if spot then table.insert(parts, spot) end
+    -- Every Scar taken stays on the sheet, for the story.
+    ch.scarred = type(ch.scarred) == "table" and ch.scarred or {}
+    table.insert(ch.scarred, { n = n, spot = spot })
     if n == 1 or n == 2 then
         table.insert(parts, "1d6 " .. higher(ch, "hp", nd6(rng, 1), 20))
     elseif n == 3 then
@@ -526,6 +530,18 @@ function C.scar(ch, n, rng)
         table.insert(parts, "its roll waits until recovered (tap HP's maximum)")
     end
     return table.concat(parts, "; ")
+end
+
+--- The Scars a character has taken, a line each: "Lasting Scar (Eye)".
+function C.scarList(ch)
+    local out = {}
+    for _, sc in ipairs(type(ch.scarred) == "table" and ch.scarred or {}) do
+        local scar = D.scars[sc.n]
+        if scar then
+            table.insert(out, scar.name .. (sc.spot and (" (" .. sc.spot .. ")") or "") .. ": " .. scar.t)
+        end
+    end
+    return out
 end
 
 --- The waiting scar k is over: its roll, now. Returns a line.
@@ -806,6 +822,12 @@ function C.story(ch, party)
     end
     table.insert(lines, younger and (younger.name .. ", the youngest, holds the party's omen.")
         or (D.omens[ch.omen] or ""))
+    local scars = C.scarList(ch)
+    if #scars > 0 then
+        table.insert(lines, "")
+        table.insert(lines, "SCARS")
+        for _, l in ipairs(scars) do table.insert(lines, l) end
+    end
     local petty = C.petty(ch)
     if #petty > 0 then
         table.insert(lines, "")
@@ -862,6 +884,16 @@ function C.repair(ch)
             if type(sc) == "table" and C.SCAR_LATER[sc.n] then table.insert(ok, sc) end
         end
         ch.scars = ok
+    end
+    if ch.scarred ~= nil then
+        local ok = {}
+        for _, sc in ipairs(type(ch.scarred) == "table" and ch.scarred or {}) do
+            if type(sc) == "table" and D.scars[sc.n] then
+                if type(sc.spot) ~= "string" then sc.spot = nil end
+                table.insert(ok, sc)
+            end
+        end
+        ch.scarred = ok
     end
     if ch.deprivedDay ~= nil and type(ch.deprivedDay) ~= "number" then ch.deprivedDay = nil end
     if ch.deprivedWhy ~= nil and type(ch.deprivedWhy) ~= "string" then ch.deprivedWhy = nil end

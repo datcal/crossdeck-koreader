@@ -341,10 +341,7 @@ function Screen:dungeonCard(c, x, y, w, h, d)
     local lead, more = nil, {}
     if r.visited then
         lead = Dg.prompt(r)
-        table.insert(more, Dg.HINTS[r.type])
-        if r.type == "trap" and (r.sprung or r.found) then
-            table.insert(more, r.sprung and "The trap has sprung." or "The trap is found.")
-        end
+        table.insert(more, Dg.hint(d, i))
         if r.type == "monster" and E.cleared(run, r, i) then table.insert(more, "They were fought here.") end
     else
         lead = "Unknown until the party goes in."
@@ -475,9 +472,11 @@ function Screen:drawDungeon(c, d)
     local canGo = p and Dg.known(p) and not waiting or false
     UI.bottomBar(c, "INFO", function()
         viewer(d.name, "HISTORY\n" .. d.seed .. "\n\nIN A DUNGEON\nEach move to the next room takes a turn; a room "
-            .. "never entered before calls for a Dungeon Events roll, and an unwitting party springs a trap on a 2-in-6 "
-            .. "(damage to STR or DEX). SEARCH (a turn) finds a room's hidden ways and its trap; a second turn in the "
-            .. "same room calls for an event. REST (a turn, with light) brings back all HP but no Fatigue, unless an "
+            .. "never entered before calls for a Dungeon Events roll. Traps are not told: a room may show a sign, "
+            .. "such as scorch marks or small holes in the walls, and a draft tells of a hidden way. A sign can mean "
+            .. "a trap or nothing. An unwitting party springs a trap on a 2-in-6 (damage to STR or DEX) when it moves "
+            .. "on, rests, waits or leaves without searching. SEARCH (a turn) finds a room's hidden ways and its trap; "
+            .. "a second turn in the same room calls for an event. REST (a turn, with light) brings back all HP but no Fatigue, unless an "
             .. "encounter cuts it short. A torch can be lit 3 times; a Loss puts it out; in the dark the party risks "
             .. "panic. MONSTER, in a monster's room, meets it. LEAVE: every dungeon's way out is its entrance, room 1, marked EXIT on the map; from any other room LEAVE walks back to it the way you came, a turn for each room.\n\nWHAT'S HERE\n"
             .. "A room's words are prompts from Cairn's Dungeon tables, to interpret: \"A creature, levitating\" is "

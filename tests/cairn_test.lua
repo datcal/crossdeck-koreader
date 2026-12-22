@@ -411,16 +411,41 @@ local nextRoom
 for _, q in ipairs(d.paths) do
     if (q.a == 1 or q.b == 1) and q.kind ~= "hidden" then nextRoom = q.a == 1 and q.b or q.a end
 end
-d.rooms[nextRoom].type = "trap"
-d.rooms[nextRoom].found, d.rooms[nextRoom].sprung = nil, nil
+local tr = d.rooms[nextRoom]
+tr.type, tr.t, tr.b, tr.visited, tr.sign, tr.cover = "trap", "Burns", "Trap: Burns. Trigger: Crossing.", nil, nil, nil
+tr.found, tr.sprung = nil, nil
+local high = function(n) return n - 1 end -- every die at its highest: no trap springs, a quiet turn
 local str, dex = drun.party[1].str, drun.party[1].dex
-assert(Dg.move(drun, nextRoom, fixed({ 1, 0, 1, 3, 5 })):find("trap springs") and d.at == nextRoom)
-assert(drun.party[1].str + drun.party[1].dex < str + dex and drun.time.turn == 2)
+-- Walking in springs nothing and tells nothing: a room like any other, with a sign to notice.
+local inLine = Dg.move(drun, nextRoom, high)
+assert(not inLine:find("trap") and inLine:find("scorch marks") and d.at == nextRoom and drun.time.turn == 2, inLine)
+assert(Dg.roomTitle(tr, nextRoom) == "Room " .. nextRoom and Dg.prompt(tr) == "A workshop.")
+assert(Dg.hint(d, nextRoom):find("SEARCH") and not Dg.hint(d, nextRoom):find("trap"))
 local out = Dg.wayOut(d)
 assert(#out == 1 and out[1] == 1 and #Dg.wayOut({ at = 1, rooms = d.rooms, paths = d.paths }) == 0)
-Dg.search(drun, fixed({ 5 }))
-assert(drun.time.turn == 3 and d.rooms[nextRoom].searched)
-Dg.move(drun, 1)
+-- Going on without searching: 2-in-6 it springs (here it does not), once a visit.
+Dg.move(drun, 1, high)
+assert(not tr.sprung and drun.party[1].str + drun.party[1].dex == str + dex)
+Dg.move(drun, nextRoom, high)
+local outLine = Dg.move(drun, 1, fixed({ 1, 0, 0, 0 }))
+assert(outLine:find("A trap springs on") and outLine:find("burns, set off by crossing") and tr.sprung, outLine)
+assert(drun.party[1].str == str - 1 and Dg.prompt(tr):find("^A trap that burns"))
+-- SEARCH finds a trap before it springs, and then it never does.
+tr.sprung, tr.searched = nil, nil
+Dg.move(drun, nextRoom, high)
+local sLine = Dg.search(drun, fixed({ 5 }))
+assert(sLine:find("a trap! A trap that burns") and tr.found and tr.searched, sLine)
+assert(not Dg.hint(d, nextRoom):find("scorch"), "a found trap's sign is told")
+Dg.move(drun, 1, fixed({ 0, 0, 0, 0 }))
+assert(not tr.sprung and drun.party[1].str == str - 1)
+-- A sign in a room with no trap: SEARCH says it was nothing.
+local hr = d.rooms[1]
+hr.sign, hr.herring, hr.searched = "tiny holes dot the walls at chest height", true, nil
+assert(Dg.hint(d, 1):find("tiny holes") and Dg.hint(d, 1):find("SEARCH"))
+d.event = nil
+assert(Dg.search(drun, fixed({ 5, 5 })):find("nothing to fear") and not Dg.hint(d, 1):find("tiny holes"))
+Dg.move(drun, nextRoom, high)
+Dg.move(drun, 1, high)
 assert(Dg.leave(drun) and drun.inside == nil and drun.time.mode == "wilds")
 -- The dungeon stays where it is: going back in finds the same rooms.
 Dg.enter(drun)
@@ -480,6 +505,7 @@ local g3 = Cb.addFoe(cb, B.find("Goblin"))
 g3.state = "fighting"
 Cb.foeAttack(cb, 3, 1, { hero }, hero, nil, fixed({ 3 }))
 assert(hero.hp == 1)
+Cb.nextRound(cb)
 Cb.foeAttack(cb, 3, 1, { hero }, hero, nil, fixed({ 1 }))
 assert(hero.hp == 0 and cb.log[#cb.log]:find("Scar 1, Lasting Scar"), cb.log[#cb.log])
 -- Past 0 HP: to STR, then a STR save; a failure is Critical Damage.
@@ -584,8 +610,10 @@ erun.encounter = nil
 
 -- Rooms read as prompts.
 assert(Dg.prompt({ type = "special", t = "Creature", b = "Special: Creature. Feature: Levitates." }) == "A creature, levitating.")
-assert(Dg.prompt({ type = "trap", t = "Impales", b = "Trap: Impales. Trigger: Pulling." })
+assert(Dg.prompt({ type = "trap", t = "Impales", b = "Trap: Impales. Trigger: Pulling.", found = true })
     == "A trap that impales, set off by pulling.")
+assert(Dg.prompt({ type = "trap", t = "Impales", b = "Trap: Impales. Trigger: Pulling.", cover = "Crypt" })
+    == "A crypt.", "a trap not found is not told")
 assert(Dg.prompt({ type = "lore", t = "Armory", b = "Room Type: Armory. Clue: Echoes." })
     == "An armory, with a clue in its echoes.")
 assert(Dg.prompt({ type = "special", t = "Voices", b = "Special: Voices. Feature: Repels." }) == "Voices, repelling.")
@@ -689,7 +717,7 @@ end
 do
     local a, b = C.generate(), C.generate()
     a.age, b.age = 20, 30
-    assert(C.story(b, { a, b }):find(a.name .. ", the youngest") and not C.story(a, { a, b }):find("the youngest"))
+assert(C.story(b, { a, b }):find(a.name .. ", the youngest, holds", 1, true) and not C.story(a, { a, b }):find("the youngest, holds", 1, true))
 end
 -- The dead neither eat nor rest nor carry what is foraged.
 do
@@ -775,7 +803,7 @@ do
     end
     do
         ld.rooms[nextR].type = "lore"
-        ld.rooms[nextR].visited = true
+        ld.rooms[nextR].visited, ld.rooms[nextR].sign = true, false
         pc.hp = 3
         assert(Dg.move(lr, nextR, fixed({ 19 })):find("panics") and pc.panicked and pc.hp == 0)
         local cbp = Cb.new()
@@ -843,6 +871,42 @@ do
     Cb.nextRound(cb2)
     Cb.pcAttack(cb2, a, club, nil, 1, fixed({ 2 })) -- a new round counts in full
     assert(ogre.hp == 1)
+    -- Foes on one PC too: two wolves bite A in a round, 5 then 3, then 6.
+    local cb5 = Cb.new()
+    Cb.addCustom(cb5, "Wolf", 3, 0, 8, 6)
+    Cb.addCustom(cb5, "Wolf", 3, 0, 8, 6)
+    Cb.addCustom(cb5, "Wolf", 3, 0, 8, 6)
+    Cb.begin(cb5, { a }, fixed({ 0 }))
+    a.items, a.hp, a.maxhp, a.down = {}, 10, 10, nil
+    Cb.foeAttack(cb5, 1, 1, { a }, a, nil, fixed({ 4 }))
+    assert(a.hp == 5)
+    Cb.foeAttack(cb5, 2, 1, { a }, a, nil, fixed({ 2 }))
+    assert(a.hp == 5 and cb5.log[#cb5.log]:find("highest is kept"), "not double damage")
+    Cb.foeAttack(cb5, 3, 1, { a }, a, nil, fixed({ 5 }))
+    assert(a.hp == 4 and cb5.log[#cb5.log]:find("6 in place of 5"), "the higher roll in place of the lower")
+    Cb.nextRound(cb5)
+    Cb.foeAttack(cb5, 1, 1, { a }, a, nil, fixed({ 3 }))
+    assert(a.hp == 0 and cb5.log[#cb5.log]:find("Scar 4"), cb5.log[#cb5.log])
+    -- The Scar is for the whole highest roll: 2 then 6 on 6 HP is Scar 6, not 4.
+    Cb.nextRound(cb5)
+    a.hp, a.scars = 6, nil
+    Cb.foeAttack(cb5, 1, 1, { a }, a, nil, fixed({ 1 }))
+    Cb.foeAttack(cb5, 2, 1, { a }, a, nil, fixed({ 5, 0, 0, 0, 0, 0 }))
+    assert(a.hp == 0 and cb5.log[#cb5.log]:find("Scar 6"), cb5.log[#cb5.log])
+    -- A Scar from a lower roll is undone when a higher one takes its place:
+    -- 3 on 3 HP is Walloped (deprived); then 5 is 2 past 0, to STR.
+    Cb.nextRound(cb5)
+    a.hp, a.str, a.scars, a.deprived, a.deprivedWhy = 3, 12, nil, nil, nil
+    local nScars = #C.scarList(a)
+    Cb.foeAttack(cb5, 1, 1, { a }, a, nil, fixed({ 2 }))
+    assert(a.hp == 0 and a.deprived and #C.scarList(a) == nScars + 1)
+    Cb.foeAttack(cb5, 2, 1, { a }, a, nil, fixed({ 4, 0 }))
+    assert(a.hp == 0 and a.str == 10 and not a.deprived and #C.scarList(a) == nScars and not (a.scars and a.scars[1]),
+        cb5.log[#cb5.log])
+    -- Damage from the sheet goes the same way: a Scar at exactly 0.
+    a.hp = 3
+    assert(Cb.damage(a, 3, false, fixed({ 0, 0, 0, 0 })):find("Scar 3") and a.deprived)
+    a.deprived, a.deprivedWhy, a.scars = nil, nil, nil
     -- A detachment: attacked impaired (d4); its attacks enhanced (d12), at everyone.
     local cb3 = Cb.new()
     local det = Cb.addFoe(cb3, { name = "Soldiers", hp = 8, armor = 0, str = 10, dex = 10, wil = 10, detachment = true,

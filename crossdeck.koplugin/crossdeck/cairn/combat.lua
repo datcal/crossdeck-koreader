@@ -14,10 +14,12 @@ characters, as they are) against foes from the bestiary or made up.
 - Morale: foes save on WIL when they take their first casualty and again
   when half of them are down; a group saves once, on its best WIL (its
   leader's). A lone foe saves when it reaches 0 HP. A failed save: they flee.
-- Several PCs attacking one foe in a round: all the dice are rolled and the
-  single highest is kept. The attacks come one at a time here, so a higher
-  roll later in the round takes the place of the lower one: the foe is as it
-  was before that roll, then takes the higher one.
+- Several attackers on one target in a round, PCs on a foe or foes on a
+  PC: all the dice are rolled and the single highest is kept. The attacks
+  come one at a time here, so a higher roll later in the round takes the
+  place of the lower one: the target is as it was before that roll (HP,
+  STR, a Scar's changes, dying), then takes the higher one; a lower roll
+  does nothing.
 - A Bandit detachment's leader: if the leader dies, the others flee.
 - Retreat: a DEX save, and somewhere safe to run to; one who gets away is
   out of the fight. Panic (surrounded, a great fear): a WIL save or 0 HP, no
@@ -150,18 +152,18 @@ function Cb.rollDamage(dice, mode, rng)
 end
 
 -- Damage to anyone with hp, str, maxstr: returns a line on what it did and
--- whether it took the target down ("crit" or "dead"). `already` is damage
--- this target took this round from an attack that counts as the same one.
-local function harm(t, dmg, armor, pc, rng, already)
-    local dealt = math.max(0, dmg - armor - (already or 0))
+-- whether it took the target down ("crit" or "dead").
+local function harm(t, dmg, armor, pc, rng)
+    local dealt = math.max(0, dmg - armor)
     local parts = { string.format("%d damage%s", dealt, armor > 0 and (" after " .. armor .. " Armor") or "") }
     local down
     if dealt <= t.hp then
         t.hp = t.hp - dealt
         if pc and t.hp == 0 and dealt > 0 then
-            local scar = D.scars[math.min(dealt, #D.scars)]
-            table.insert(parts, "0 HP exactly: Scar " .. math.min(dealt, #D.scars) .. ", " .. scar.name .. ": " .. scar.t
-                .. " (" .. C.scar(t, dealt, rng) .. ")")
+            local n = math.min(dealt, #D.scars)
+            local scar = D.scars[n]
+            table.insert(parts, "0 HP exactly: Scar " .. n .. ", " .. scar.name .. ": " .. scar.t
+                .. " (" .. C.scar(t, n, rng) .. ")")
         end
     else
         local over = dealt - t.hp
@@ -221,31 +223,63 @@ local function shift(mode, by)
     return mode
 end
 
+-- What a hit can change on its target, to put back when a higher roll
+-- takes its place: a foe's HP, STR and morale; a PC's too, and what a
+-- Scar or Critical Damage did.
+local FOE_KEYS = { "hp", "str", "moraled" }
+local PC_KEYS = { "hp", "str", "dex", "wil", "maxhp", "maxstr", "maxdex", "maxwil", "down", "deprived",
+                  "deprivedWhy" }
+local function copyList(l)
+    if type(l) ~= "table" then return l end
+    local out = {}
+    for k, v in ipairs(l) do out[k] = v end
+    return out
+end
+local function snapshot(t, pc)
+    local was = {}
+    for _, k in ipairs(pc and PC_KEYS or FOE_KEYS) do was[k] = t[k] end
+    if pc then was.scars, was.scarred = copyList(t.scars), copyList(t.scarred) end
+    return was
+end
+local function restore(t, was, pc)
+    for _, k in ipairs(pc and PC_KEYS or FOE_KEYS) do t[k] = was[k] end
+    if pc then t.scars, t.scarred = copyList(was.scars), copyList(was.scarred) end
+end
+
+-- Several attackers on one target in a round: all the dice are rolled and
+-- the single highest is kept. The attacks come one at a time, so a higher
+-- roll later in the round takes the lower one's place: the target is put
+-- back as it was before the round's first hit, then takes the higher roll.
+-- A lower roll does nothing. `key` names the target in cb.hits. Returns
+-- harm's line and down.
+local function keepHighest(cb, key, t, dmg, armor, pc, rng)
+    cb.hits = cb.hits or {}
+    local prev = cb.hits[key]
+    if prev and prev.round ~= cb.round then prev = nil end
+    if prev and dmg <= prev.dmg then
+        return "lower than the " .. prev.dmg .. " already rolled on " .. (pc and "them" or "it")
+            .. " this round: the highest is kept, no more damage"
+    end
+    local was = prev and prev.was or snapshot(t, pc)
+    if prev then restore(t, was, pc) end
+    local line, down = harm(t, dmg, armor, pc, rng)
+    if prev then line = "the highest roll is kept (" .. dmg .. " in place of " .. prev.dmg .. "): " .. line end
+    cb.hits[key] = { round = cb.round, dmg = dmg, was = was }
+    return line, down
+end
+
 --- A PC attacks foe fi with weapon w ({ dice }) in mode (nil, "enhanced",
 -- "impaired"). Attacks on a detachment are impaired. When another PC hit
--- the same foe this round, only the single highest roll counts: a lower one
--- does nothing, a higher one takes the earlier one's place (the foe as it
--- was before it, then this roll). Returns the log line.
+-- the same foe this round, only the single highest roll counts
+-- (keepHighest). Returns the log line.
 function Cb.pcAttack(cb, ch, w, mode, fi, rng)
     rng = rng or C.defaultRng
     local f = cb.foes[fi]
     if f.detachment and not w.blast then mode = shift(mode, "impaired") end
     -- A panicked character's attacks are impaired (Panic).
     if ch.panicked then mode = shift(mode, "impaired") end
-    cb.hits = cb.hits or {}
-    local prev = cb.hits[f.name]
-    if prev and prev.round ~= cb.round then prev = nil end
     local dmg, how = Cb.rollDamage(w.dice, mode, rng)
-    local line, down
-    if prev and dmg <= prev.dmg then
-        line = "lower than the " .. prev.dmg .. " already rolled on it this round: the highest is kept, no more damage"
-    else
-        local was = prev and prev.was or { hp = f.hp, str = f.str, moraled = f.moraled }
-        if prev then f.hp, f.str, f.moraled = was.hp, was.str, was.moraled end
-        line, down = harm(f, dmg, f.armor, false, rng)
-        if prev then line = "the highest roll is kept (" .. dmg .. " in place of " .. prev.dmg .. "): " .. line end
-        cb.hits[f.name] = { round = cb.round, dmg = dmg, was = was }
-    end
+    local line, down = keepHighest(cb, f.name, f, dmg, f.armor, false, rng)
     local out = log(cb, string.format("%s hits %s with %s (%s%s): %s", ch.name, f.name, w.name:lower(), how,
         mode and (", " .. mode) or "", line))
     if down then
@@ -305,7 +339,8 @@ function Cb.calm(cb, ch, rng)
 end
 
 --- Foe fi attacks with its attack ai: a blast hits every PC (each rolled
--- apart), else the PC `ch`. Returns the log lines.
+-- apart), else the PC `ch`. When other foes hit the same PC this round,
+-- only the single highest roll counts (keepHighest). Returns the log lines.
 function Cb.foeAttack(cb, fi, ai, party, ch, mode, rng)
     rng = rng or C.defaultRng
     local f = cb.foes[fi]
@@ -319,7 +354,7 @@ function Cb.foeAttack(cb, fi, ai, party, ch, mode, rng)
     for _, t in ipairs(targets) do
       if C.alive(t) and not away[t] then
         local dmg, how = Cb.rollDamage(a.dice, mode, rng)
-        local line, down = harm(t, dmg, a.pierce and 0 or C.armor(t), true, rng)
+        local line, down = keepHighest(cb, "pc:" .. t.name, t, dmg, a.pierce and 0 or C.armor(t), true, rng)
         if down then t.down = down end
         table.insert(lines, log(cb, string.format("%s's %s hits %s (%s%s): %s", f.name, a.name, t.name, how,
             mode and (", " .. mode) or "", line)))
@@ -328,11 +363,17 @@ function Cb.foeAttack(cb, fi, ai, party, ch, mode, rng)
     return lines
 end
 
---- Damage from anything else (a fall, a trap): to HP and on, as an attack.
-function Cb.hurt(cb, ch, dmg, armor, rng)
+--- Damage to a PC from anything, as one attack: to HP, past 0 to STR with
+-- its save, a Scar at exactly 0. Returns the line ("Ana takes 4: ...").
+function Cb.damage(ch, dmg, armor, rng)
     local line, down = harm(ch, dmg, armor and C.armor(ch) or 0, true, rng or C.defaultRng)
     if down then ch.down = down end
-    return log(cb, ch.name .. " takes " .. dmg .. ": " .. line)
+    return ch.name .. " takes " .. dmg .. ": " .. line
+end
+
+--- Damage from anything else in a fight (a fall, a trap): as an attack.
+function Cb.hurt(cb, ch, dmg, armor, rng)
+    return log(cb, Cb.damage(ch, dmg, armor, rng))
 end
 
 --- The fight begins: round 1, each PC saves on DEX to act.

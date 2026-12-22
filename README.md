@@ -90,7 +90,11 @@ deletes them.
   cast it (a Fatigue; a WIL save in danger); an empty slot takes a random
   spellbook. The sheet says when a character is deprived (and why: no
   sleep, hunger), panicked or dying; the HP maximum's dialog calms panic
-  (a WIL save), tends the dying and rolls a Scar's recovery. Up to four characters; the header's switch goes from one to
+  (a WIL save), tends the dying and rolls a Scar's recovery. HP's minus
+  key takes damage as an attack does (with or without Armor): past 0 to
+  STR and its save, a Scar at exactly 0; "Only -1" just lowers HP. The
+  Scars a character has taken are counted on the sheet and listed in its
+  STORY. Up to four characters; the header's switch goes from one to
   the next.
 - **Oracle**: the Die of Fate (4+ favours the PCs) and Reactions, then every
   table of the Warden's Guide by category: events, weather, NPCs, monsters
@@ -106,8 +110,10 @@ deletes them.
   PC taken to exactly 0 HP gets the Scar for it, its rolls made (or kept
   until they recover); foes check morale on WIL at
   their first casualty and when half are down, a lone foe once at 0 HP.
-  When several PCs hit one foe in a round only the highest roll counts (a
-  higher one takes the lower one's place). A PC can **retreat** (a DEX
+  When several attackers hit one target in a round (PCs on a foe, or foes
+  on a PC) only the highest roll counts: a higher one takes the lower one's
+  place (the target as it was before, then the higher roll), a lower one
+  does nothing. A PC can **retreat** (a DEX
   save; away, foes no longer reach them), check **panic** when surrounded
   or facing a great fear (a WIL save or 0 HP, attacks impaired), and calm
   down again (a WIL save as the action).
@@ -162,8 +168,8 @@ deletes them.
   Cairn's Dungeon Seeds (its history, then 6-20 Monster, Lore, Special and
   Trap rooms joined by standard, hidden and conditional ways) and played by
   Dungeon Exploration, a turn at a time: MOVE to a room you can see (a new
-  room calls for a Dungeon Events roll; a trap springs on a 2-in-6), SEARCH
-  for hidden ways and traps, REST with a light, LIGHT a torch (3 lightings),
+  room calls for a Dungeon Events roll), SEARCH for hidden ways and traps,
+  REST with a light, LIGHT a torch (3 lightings),
   a lantern (a use of an Oil Can) or a candle helmet, PUT OUT the light
   (it burns until put out or blown out); moving in the dark,
   each saves on WIL or panics (0 HP, impaired, no first round) until a
@@ -173,10 +179,16 @@ deletes them.
   dungeon's way out is its entrance, room 1, marked EXIT on the map; LEAVE
   works from any room: the party walks back the way it came, a turn for
   each room, and out (not while an encounter or an Exhaustion waits). A
-  dungeon stays as you left it. The card under the map has two
+  dungeon stays as you left it. **Traps are not told**, for solo play
+  without a Warden: a trap room looks like any other (an armory, a
+  crypt...), with a sign you may notice ("scorch marks streak the walls",
+  "tiny holes dot the walls at chest height"), and a draft tells of a
+  hidden way. Some rooms show a sign that means nothing, so a sign is a
+  reason to suspect, not proof. SEARCH (a turn) tells which; move on, rest,
+  wait or leave without searching and an unfound trap springs on a 2-in-6. The card under the map has two
   parts. **What's here**: the room's rolls on Cairn's Dungeon tables, worded
-  as a prompt for you to interpret ("A creature, levitating.", "A trap that
-  impales, set off by pulling."). **Event this turn**: the Dungeon Event and
+  as a prompt for you to interpret ("A creature, levitating.", and once
+  found, "A trap that impales, set off by pulling."). **Event this turn**: the Dungeon Event and
   what it asks of the party; it stays until the next turn. An Encounter
   opens the encounter card; a Loss puts the light out (LIGHT relights it);
   an Exhaustion puts its three choices on the keys: REST A TURN (another
@@ -248,7 +260,7 @@ Every other line is one prompt. Blank lines are skipped, and a leading
 ## Install
 
 1. Open the [latest release](https://github.com/dreamwa11/crossdeck-koreader/releases/latest)
-   and download the zip under **Assets** (`crossdeck-koreader-v0.7.0.zip` or
+   and download the zip under **Assets** (`crossdeck-koreader-v0.7.1.zip` or
    newer). Unzip it: you get one folder, `crossdeck.koplugin`.
 2. Connect the reader to your computer and copy that folder into KOReader's
    `plugins` folder:

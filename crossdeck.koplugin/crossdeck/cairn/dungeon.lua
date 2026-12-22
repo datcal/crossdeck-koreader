@@ -8,10 +8,17 @@ numbered from it. Paths join the rooms: standard, hidden or conditional.
 
 It is played by the Player's Guide's Dungeon Exploration, a turn at a time:
 - Moving to the next room takes a turn. A room never entered before is a
-  new area: roll on the Dungeon Events table. An unwitting party springs a
-  trap room's trap on a 2-in-6 (damage to STR or DEX, not HP).
-- Searching takes a turn and reveals the room's hidden paths and its trap;
-  a second turn spent in the same room calls for a Dungeon Events roll.
+  new area: roll on the Dungeon Events table.
+- Traps are not told: a trap room looks like any other room (a room type
+  from the Lore table), with a sign the party can notice, such as scorch
+  marks or small holes in the walls. Some rooms without a trap show such a
+  sign too, so a sign is a reason to suspect, not proof. An unwitting party
+  springs the trap on a 2-in-6 (damage to STR or DEX, not HP) when it does
+  anything in the room but search: moving on, resting, waiting, leaving.
+  An unfound hidden way shows as a draft from the walls.
+- Searching takes a turn and reveals the room's hidden paths and its trap,
+  or that a sign was nothing; a second turn spent in the same room calls
+  for a Dungeon Events roll.
 - Resting takes a turn, needs light and safety, and restores all HP; it
   calls for a roll, and an Encounter cuts it short. It removes no Fatigue.
 - Light: a torch can be lit 3 times, a lantern burns a use of an Oil Can
@@ -108,6 +115,9 @@ function Dg.valid(d)
         if type(r.t) ~= "string" then r.t = "" end
         if type(r.b) ~= "string" then r.b = "" end
         if r.turns ~= nil and type(r.turns) ~= "number" then r.turns = 0 end
+        if r.sign ~= nil and r.sign ~= false and type(r.sign) ~= "string" then r.sign = nil end
+        if r.cover ~= nil and type(r.cover) ~= "string" then r.cover = nil end
+        r.herring = r.herring == true or nil
     end
     for _, p in ipairs(d.paths) do
         if type(p) ~= "table" or not (d.rooms[p.a] and d.rooms[p.b]) then return false end
@@ -181,16 +191,72 @@ local function turn(run, d, rng, event)
     return d.event
 end
 
--- The party walks into room i: it is visited, and a trap may spring.
-local function arrive(run, d, i, rng)
-    local r = d.rooms[i]
-    local new = not r.visited
-    d.at = i
-    r.visited = true
-    r.turns = 0
-    if r.type == "monster" then require("crossdeck/cairn/encounter").roomMonster(r, rng) end
+--- What a party can notice of a trap, by what it does (the Trap column of
+-- Cairn's Dungeon Trap table): the plugin's words.
+Dg.SIGNS = {
+    Ages = "a skeleton slumped by the wall, far older than the gear it wears",
+    Burns = "scorch marks streak the walls and the ceiling",
+    Captures = "a thin seam runs in a square around part of the floor",
+    Carries = "deep grooves in the floor run straight into a blank wall",
+    Confuses = "the carvings seem to shift whenever you look away",
+    Crushes = "the ceiling stones sit low, scraped along their edges",
+    Curses = "a word is scratched over and over by the door, in a shaking hand",
+    Cuts = "thin slots run along the walls at waist height",
+    Deafens = "the dust lies in ripples, as if shaken by a great noise",
+    Drops = "the floor here is newer than anywhere else",
+    Drowns = "a water line stains the walls above head height",
+    Freezes = "frost rimes the corners, though the air is still",
+    Glues = "the floor is tacky, with scraps of boot leather stuck to it",
+    Hypnotizes = "a swirling pattern on the far wall keeps drawing the eye",
+    Impales = "rows of small holes pock the floor",
+    Infects = "a sweet smell of rot; dead rats lie bloated by the door",
+    Lifts = "scuff marks run high up the walls, even on the ceiling",
+    Poisons = "a faint green crust rings tiny holes in the walls",
+    Shocks = "the metal fittings hum, and the air smells sharp",
+    Shoots = "tiny holes dot the walls at chest height",
+}
+local SIGN_LIST = {}
+for _, v in pairs(Dg.SIGNS) do table.insert(SIGN_LIST, v) end
+table.sort(SIGN_LIST)
+Dg.DRAFT = "A faint draft stirs the dust by one wall."
+
+-- A trap's effect, from the room's roll ("Trap: Burns. Trigger: Crossing.").
+local function trapEffect(r)
+    return (r.b or ""):match("^[^:]+: ([^.]+)%.") or r.t
+end
+
+--- Whether the party knows what a room is: anything but a trap not yet
+-- found or sprung.
+function Dg.roomKnown(r)
+    return r.type ~= "trap" or r.found or r.sprung or false
+end
+
+-- The first time the party sees a room: what a trap room looks like, and
+-- the sign it shows (a trap's, or in 1 in 4 other rooms one that means
+-- nothing: false for none).
+local function dress(r, rng)
+    if r.type == "trap" and type(r.cover) ~= "string" then
+        r.cover = O.roll("dungeon_lore", rng).t
+    end
+    if r.sign == nil then
+        if r.type == "trap" then
+            r.sign = Dg.SIGNS[trapEffect(r)] or pick(rng, SIGN_LIST)
+        elseif rng(4) == 0 then
+            r.sign, r.herring = pick(rng, SIGN_LIST), true
+        else
+            r.sign = false
+        end
+    end
+end
+
+--- An unwitting party does something in the trap room other than search:
+-- on a 2-in-6 the trap springs, once a visit. Returns a line, or "".
+local function unwitting(run, d, rng)
+    local r = d.rooms[d.at]
+    if r.type ~= "trap" or r.found or r.sprung or r.risked then return "" end
+    r.risked = true
     local lines = {}
-    if r.type == "trap" and not r.found and not r.sprung and rng(6) < 2 then
+    if rng(6) < 2 then
         r.sprung = true
         local party = {}
         for _, ch in ipairs(run.party) do
@@ -204,13 +270,48 @@ local function arrive(run, d, i, rng)
             -- STR 0 is death; DEX 0 paralyzed (Attribute Loss).
             local zero = attr == "str" and " At 0: dead." or " At 0: paralyzed."
             if attr == "str" and ch.str == 0 then ch.down = "dead" end
-            table.insert(lines, string.format("The trap springs on %s: %d %s damage, now %d.%s", ch.name, dmg,
+            table.insert(lines, string.format("A trap springs on %s: %d %s damage, now %d.%s", ch.name, dmg,
                 C.ATTR_NAMES[attr], ch[attr], ch[attr] == 0 and zero or ""))
         else
-            table.insert(lines, "The trap springs.")
+            table.insert(lines, "A trap springs.")
+        end
+        table.insert(lines, "It " .. Dg.prompt(r):gsub("^A trap that ", ""))
+        J.add("Room " .. d.at .. ": " .. table.concat(lines, " "), "dungeon")
+    end
+    return table.concat(lines, " ")
+end
+
+-- The party walks into room i: it is visited, and seen.
+local function arrive(run, d, i, rng)
+    local r = d.rooms[i]
+    local new = not r.visited
+    d.at = i
+    r.visited = true
+    r.turns = 0
+    r.risked = nil
+    if r.type == "monster" then require("crossdeck/cairn/encounter").roomMonster(r, rng) end
+    dress(r, rng)
+    local where = string.format("Room %d: %s.", i, Dg.roomKnown(r) and r.t or r.cover)
+    local signs = Dg.signs(d, i)
+    if signs ~= "" then where = where .. " " .. signs end
+    return new, "", where
+end
+
+--- What the party notices in room i: its sign, if the room's secret is
+-- still kept, and a draft if a hidden way is still unfound. "" for nothing.
+function Dg.signs(d, i)
+    local r = d.rooms[i]
+    local out = {}
+    if r.sign and not (r.searched and r.herring) and not (r.type == "trap" and (r.found or r.sprung)) then
+        table.insert(out, "You notice: " .. r.sign .. ".")
+    end
+    for _, p in ipairs(d.paths) do
+        if p.kind == "hidden" and not p.found and (p.a == i or p.b == i) then
+            table.insert(out, Dg.DRAFT)
+            break
         end
     end
-    return new, table.concat(lines, " "), string.format("Room %d: %s.", i, r.t)
+    return table.concat(out, " ")
 end
 
 --- The party goes in, at the entrance. Returns a line.
@@ -224,10 +325,10 @@ function Dg.enter(run, rng)
     run.inside = g.at
     run.time.mode = "dungeon"
     d.at = 1
-    local _, line, where = arrive(run, d, 1, rng)
-    J.add("Into " .. d.name .. ". " .. where .. (line ~= "" and (" " .. line) or ""), "dungeon")
+    local _, _, where = arrive(run, d, 1, rng)
+    J.add("Into " .. d.name .. ". " .. where, "dungeon")
     turn(run, d, rng, true)
-    return (("Into " .. d.name .. ". " .. line):gsub("%s+$", ""):gsub("  ", " "))
+    return "Into " .. d.name .. ". " .. where
 end
 
 --- The way back to the entrance (room 1) through rooms the party has been
@@ -257,7 +358,7 @@ end
 -- room 1; from anywhere else the party walks back to it the way it knows,
 -- a turn for each room (rooms already seen: no events). Not while an
 -- encounter or an Exhaustion waits. Returns a line, or nil and why not.
-function Dg.leave(run)
+function Dg.leave(run, rng)
     local d = Dg.current(run)
     if not d then return nil, "Not in a dungeon." end
     if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
@@ -265,7 +366,8 @@ function Dg.leave(run)
     local route = Dg.wayOut(d)
     if not route then return nil, "No known way back to the entrance, room 1." end
     require("crossdeck/cairn/encounter").settle(run)
-    local back = ""
+    local sprung = unwitting(run, d, rng or O.defaultRng)
+    local back = sprung ~= "" and (sprung .. " ") or ""
     if #route > 0 then
         for _, i in ipairs(route) do
             T.nextTurn(run.time)
@@ -293,18 +395,21 @@ function Dg.move(run, j, rng)
     if cond == nil then return nil, why end
     if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
     if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
+    -- Going on through an unfound trap may spring it.
+    local sprung = unwitting(run, d, rng)
     if cond ~= "" then
         -- Getting through costs a turn of its own the first time.
         T.nextTurn(run.time)
         d.turns = (d.turns or 0) + 1
     end
-    local new, line, where = arrive(run, d, j, rng)
+    local new, _, where = arrive(run, d, j, rng)
+    local line = where
     if cond ~= "" then line = cond .. " " .. line end
     if not d.lit then line = line .. " " .. Dg.panic(run, rng) end
-    J.add(where .. " " .. line, "dungeon")
+    J.add(line, "dungeon")
     turn(run, d, rng, new)
-    line = line:gsub("^%s+", "")
-    return line ~= "" and line or ("Into room " .. j .. ".")
+    if sprung ~= "" then line = sprung .. " " .. line end
+    return line
 end
 
 -- Whether a living character carries something whose name has `word`.
@@ -359,8 +464,13 @@ function Dg.search(run, rng)
     end
     local parts = { found > 0 and (found .. " hidden way" .. (found == 1 and "" or "s") .. " found") or "No hidden ways" }
     if r.type == "trap" and not r.sprung then
+        local was = r.found
         r.found = true
-        table.insert(parts, "the trap is found: " .. r.b)
+        if not was then table.insert(parts, "a trap! " .. Dg.prompt(r):gsub("%.$", "")) end
+    elseif r.herring and not r.searched then
+        table.insert(parts, "what you noticed is nothing to fear")
+    elseif r.type ~= "trap" then
+        table.insert(parts, "no trap")
     end
     r.searched = true
     local line = "Searched room " .. d.at .. ": " .. table.concat(parts, "; ") .. "."
@@ -378,6 +488,7 @@ function Dg.rest(run, rng)
     if run.encounter then return nil, "Deal with the encounter first: fight, talk or avoid." end
     if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
     if not d.lit then return nil, "Resting needs light: light a torch first." end
+    local sprung = unwitting(run, d, rng)
     local e = turn(run, d, rng, true)
     local line
     if e.name == "Encounter" then
@@ -394,6 +505,7 @@ function Dg.rest(run, rng)
             .. "."
     end
     J.add(line, "dungeon")
+    if sprung ~= "" then line = sprung .. " " .. line end
     return line
 end
 
@@ -489,6 +601,7 @@ function Dg.wait(run, rng)
     if Dg.exhausted(run) then return nil, "Exhausted: rest, take a Fatigue or eat a ration first." end
     local r = d.rooms[d.at]
     r.turns = (r.turns or 0) + 1
+    unwitting(run, d, rng or O.defaultRng)
     return turn(run, d, rng or O.defaultRng, r.turns > 1) or true
 end
 
@@ -610,6 +723,7 @@ local function cap(s) return s:sub(1, 1):upper() .. s:sub(2) end
 --- What a room holds, worded as a prompt to interpret: "A creature,
 -- levitating." The values are the room's rolls on Cairn's Dungeon tables.
 function Dg.prompt(r)
+    if not Dg.roomKnown(r) then return cap(article((r.cover or "Room"):lower())) .. "." end
     local a, b = (r.b or ""):match("^[^:]+: ([^.]+)%. [^:]+: ([^.]+)%.$")
     a, b = a or r.t, b
     if r.type == "monster" then
@@ -630,8 +744,23 @@ Dg.HINTS = {
     monster = "Monsters live here, doing this. Who exactly: the encounter card.",
     lore = "A room with a clue to the dungeon's story: what does it say?",
     special = "Something strange: what is it, what does it do?",
-    trap = "Something here hurts whoever sets it off. SEARCH finds it.",
+    trap = "A trap: it hurts whoever sets it off.",
+    hidden = "Nothing else here, it seems.",
 }
+
+--- How to read room i's prompt, with what the party noticed in it.
+function Dg.hint(d, i)
+    local r = d.rooms[i]
+    local out = { Dg.roomKnown(r) and Dg.HINTS[r.type] or Dg.HINTS.hidden }
+    if r.type == "trap" and r.sprung then table.insert(out, "Its trap has sprung.")
+    elseif r.type == "trap" and r.found then table.insert(out, "Its trap is found: the party can get by it.") end
+    local signs = Dg.signs(d, i)
+    if signs ~= "" then
+        table.insert(out, signs)
+        if not r.searched then table.insert(out, "Suspicious? SEARCH (a turn) looks closer.") end
+    end
+    return table.concat(out, " ")
+end
 
 --- The event on the room, said as what it asks of the party.
 function Dg.eventText(run, d)
@@ -667,8 +796,9 @@ function Dg.monsterGroup(r)
 end
 
 function Dg.roomTitle(r, i)
-    local kinds = { monster = "Monster", lore = "Lore", special = "Special", trap = "Trap" }
-    return string.format("Room %d%s, %s", i, r.entrance and " (entrance)" or "", kinds[r.type]:lower())
+    -- No kind: a trap not yet found would stand out as the room with none.
+    -- What the room is, the card's prompt says.
+    return string.format("Room %d%s", i, r.entrance and " (entrance)" or "")
 end
 
 return Dg

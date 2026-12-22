@@ -324,6 +324,44 @@ function Screen:pettyDialog()
     choose("Petty items (no slot)", rows)
 end
 
+--- Damage taken outside a fight (or tracked here): the amount, with or
+-- without Armor. It goes as an attack does: to HP, past 0 to STR and its
+-- save, a Scar at exactly 0. "Only -1" just lowers HP, no Scar.
+function Screen:damageDialog()
+    local ch = self:pc()
+    local InputDialog = require("ui/widget/inputdialog")
+    local dialog
+    local function take(armor)
+        local n = tonumber(dialog:getInputText())
+        UIManager:close(dialog)
+        if not n or n < 1 then return end
+        self.note = require("crossdeck/cairn/combat").damage(ch, math.floor(n), armor)
+        J.add(self.note .. ".", "combat")
+        self:changed()
+    end
+    dialog = InputDialog:new{
+        title = ch.name .. " takes damage",
+        input_hint = "How much (the roll)",
+        input_type = "number",
+        buttons = {
+            {
+                { text = "Cancel", id = "close", callback = function() UIManager:close(dialog) end },
+                { text = "Only \u{2212}1", callback = function()
+                    UIManager:close(dialog)
+                    C.add(ch, "hp", -1)
+                    self:changed()
+                end },
+            },
+            {
+                { text = "Armor counts", callback = function() take(true) end },
+                { text = "No armor", is_enter_default = true, callback = function() take(false) end },
+            },
+        },
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
 -- ---- drawing ------------------------------------------------------------------------
 
 -- An attribute or HP: its name, its value large, "of" its maximum, then - and +.
@@ -352,7 +390,12 @@ local function statBox(self, c, x, y, w, h, what)
     c:hot(x, ofY, w, 22, function() self:maxDialog(what) end, true)
     local kw = (w - 3 * 6) / 2
     local ky = y + h - keyH - 6
-    UI.key(c, x + 6, ky, kw, keyH, "\u{2212}", true, function() C.add(ch, what, -1) self:changed() end, { UI.UI })
+    -- HP's minus is damage, as an attack: past 0 to STR, a Scar at exactly 0.
+    UI.key(c, x + 6, ky, kw, keyH, "\u{2212}", true, function()
+        if what == "hp" then return self:damageDialog() end
+        C.add(ch, what, -1)
+        self:changed()
+    end, { UI.UI })
     UI.key(c, x + 12 + kw, ky, kw, keyH, "+", false, function() C.add(ch, what, 1) self:changed() end, { UI.UI })
 end
 
@@ -401,7 +444,9 @@ function Screen:draw(c)
     y = y + 38
     local who = type(ch.hire) == "table" and (ch.hire.role .. ", hireling, " .. ch.hire.wage .. " gp a day") or b.name
     local line = who .. ", age " .. ch.age .. (ch.deprived and (", DEPRIVED" .. (ch.deprivedWhy and (" (" .. ch.deprivedWhy .. ")") or "")) or "")
-        .. (ch.panicked and ", PANICKED" or "") .. (ch.down == "crit" and ", DYING" or ch.down == "dead" and ", DEAD" or "") .. "  \u{203A}"
+        .. (ch.panicked and ", PANICKED" or "")
+        .. (#C.scarList(ch) > 0 and (", " .. #C.scarList(ch) .. " SCAR" .. (#C.scarList(ch) > 1 and "S" or "")) or "")
+        .. (ch.down == "crit" and ", DYING" or ch.down == "dead" and ", DEAD" or "") .. "  \u{203A}"
     c:text(m, y, W - 2 * m, 24, line, UI.BUTTON, { align = "left", regular = true })
     c:hot(m, y - 4, W - 2 * m, 32, function() self:story() end)
     y = y + 32
